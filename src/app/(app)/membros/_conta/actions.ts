@@ -5,8 +5,8 @@ import { z } from "zod";
 import { exigirPapel } from "@/lib/auth/atual";
 import { atualizarUsuario, reemitirConvite, type ErroUsuario } from "@/lib/auth/usuarios";
 import { adicionarPosicaoAoUsuario, cadastrarPessoa, definirAdministrador, encerrarOcupacaoDoUsuario, type ContaAConfirmar, type ErroCadastro, type FalhaCadastro, type FichaLigada } from "@/lib/auth/cadastro";
-import { descreverConta } from "@/lib/gg/modelo";
-import { MENSAGEM_ERRO_ORG } from "@/lib/gg/organizacao";
+import { contaDaDerivacao, descreverConta } from "@/lib/gg/modelo";
+import { carregarBase, derivadoDe, MENSAGEM_ERRO_ORG } from "@/lib/gg/organizacao";
 import { MENSAGEM_REDEFINICAO, gerarLinkRedefinicao } from "@/lib/auth/redefinicao";
 import { linkConvite } from "@/lib/auth/link";
 import { enviarConvite } from "@/lib/auth/enviar-convite";
@@ -130,6 +130,41 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
       ...(enviado !== null ? { emailEnviado: enviado } : {}),
       conta: descreverConta(r.conta),
       ...(r.fichaLigada ? { fichaLigada: r.fichaLigada } : {}),
+    };
+  });
+}
+
+/**
+ * Conta do CRM criada na ficha do membro: o membro já existe (com e-mail, sem conta, não desligado) e é
+ * ligado pelo próprio cadastro (mesmo e-mail). Papel e lado saem das posições vigentes dele; a prévia
+ * mandada ao serviço é essa mesma conta, então só pede confirmação se as posições mudarem no meio.
+ */
+export async function criarContaDoMembroAction(membroId: string, opcoes: { administrador: boolean; confirmarConta?: string | null }): Promise<EstadoConvite> {
+  return comTratamentoForm("membros.conta.criarContaDoMembro", async (): Promise<EstadoConvite> => {
+    const ator = await exigirPapel("GESTOR");
+    if (!idSchema.safeParse(membroId).success) return { erro: "Membro não encontrado." };
+    const m = await db.membro.findUnique({ where: { id: membroId }, select: { id: true, nome: true, email: true, status: true, usuarioId: true } });
+    if (!m) return { erro: "Membro não encontrado." };
+    if (m.usuarioId) return { erro: "Este membro já tem conta." };
+    if (!m.email) return { erro: "Membro sem e-mail." };
+    if (m.status === "INATIVO") return { erro: "Registre o reingresso antes de criar a conta." };
+    const administrador = opcoes?.administrador === true;
+    const derivada = contaDaDerivacao(derivadoDe(await carregarBase(), m.id), { administrador });
+    const r = await cadastrarPessoa({ nome: m.nome, email: m.email, administrador, previa: derivada ? descreverConta(derivada) : null }, ator, {
+      ligarMembroId: m.id,
+      confirmarConta: textoCurto(opcoes?.confirmarConta),
+    });
+    if (!r.ok) return falha(r);
+    revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
+    const email = normalizarEmail(m.email) ?? m.email;
+    const enviado = await enviarConvite({ nome: m.nome, email, token: r.token });
+    return {
+      link: linkConvite(r.token),
+      expiraEm: r.expiraEm.toISOString(),
+      email,
+      ...(enviado !== null ? { emailEnviado: enviado } : {}),
+      conta: descreverConta(r.conta),
     };
   });
 }
