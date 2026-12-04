@@ -28,7 +28,7 @@ import { carregarBase } from "@/lib/admfin/servico";
 import { exigirUsuario } from "@/lib/auth/atual";
 import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
 
-export const metadata = { title: "Caixa · ADM-FIN" };
+export const metadata = { title: "Caixa · Adm Fin" };
 
 const PERIODOS = { mes: { rotulo: "Mês", meses: 1 }, trimestre: { rotulo: "Trimestre", meses: 3 }, semestre: { rotulo: "Semestre", meses: 6 } } as const;
 type Periodo = keyof typeof PERIODOS;
@@ -37,7 +37,7 @@ const um = (v: string | string[] | undefined) => (typeof v === "string" ? v : un
 const ABA = "rounded-md px-3 py-1 font-mono text-xs uppercase tracking-eyebrow transition-colors";
 const SETA = "inline-flex size-8 items-center justify-center rounded-lg border border-border text-fg-soft transition-colors hover:bg-surface-hover hover:text-foreground";
 
-/** Caixa do ADM-FIN: saldo, fluxo do período e o que entra nos próximos 30 dias. */
+/** Caixa do Adm Fin: saldo, fluxo do período e o que entra nos próximos 30 dias. */
 export default async function CaixaPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const usuario = await exigirUsuario();
   const busca = await searchParams;
@@ -102,9 +102,9 @@ export default async function CaixaPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader
-        eyebrow="ADM-FIN · Caixa"
+        eyebrow="Adm Fin · Caixa"
         title="Caixa"
-        description="Saldo, entradas e saídas a partir dos lançamentos. Sem integração com banco: o caixa é o que o ADM-FIN registra."
+        description="Saldo, entradas e saídas a partir dos lançamentos. Sem integração com banco: o caixa é o que o Adm Fin registra."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <nav aria-label="Período" className="flex items-center rounded-lg border border-border bg-surface p-0.5">

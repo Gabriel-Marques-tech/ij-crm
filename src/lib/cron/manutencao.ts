@@ -47,9 +47,9 @@ export type Manutencao = {
   lembretesCheckin: number | null;
   /** G&G: lembretes de RG/reunião dados nesta rodada. */
   lembretesGG: number | null;
-  /** ADM-FIN: lembretes de revisão de contrato pendente há 2 dias úteis. */
+  /** Adm Fin: lembretes de revisão de contrato pendente há 2 dias úteis. */
   lembretesContrato: number | null;
-  /** ADM-FIN: lembretes de parcela e gasto recorrente dados nesta rodada. */
+  /** Adm Fin: lembretes de parcela e gasto recorrente dados nesta rodada. */
   lembretesFinanceiros: number | null;
   /** G&G: KPIs e KRs medidos pelo CRM nesta rodada. */
   indicadoresGG: number | null;

@@ -9,7 +9,7 @@ import { rotuloDia } from "@/lib/calendario/rotulos";
 import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
 import { NavPeriodo, SeletorPeriodo } from "../../_calendario/nav-periodo";
 
-export const metadata = { title: "Calendário · ADM-FIN" };
+export const metadata = { title: "Calendário · Adm Fin" };
 
 type Param = string | string[] | undefined;
 type Busca = { periodo?: Param; data?: Param; tipo?: Param };
@@ -26,7 +26,7 @@ function Tick({ entrada, previsto, className }: { entrada: boolean; previsto: bo
   return <span aria-hidden className={cn("inline-block w-0 border-l-[3px]", entrada ? "border-chart-4" : "border-primary", previsto && "border-dashed", className)} />;
 }
 
-/** Calendário do ADM-FIN: o que entrou e saiu (realizado) e o que vai entrar e sair (previsto), dia a dia. */
+/** Calendário do Adm Fin: o que entrou e saiu (realizado) e o que vai entrar e sair (previsto), dia a dia. */
 export default async function CalendarioFinPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const busca = await searchParams;
   const periodo = periodoDaBusca({ periodo: um(busca.periodo), data: um(busca.data) }, new Date());
@@ -62,7 +62,7 @@ export default async function CalendarioFinPage({ searchParams }: { searchParams
     <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-2">Calendário · ADM-FIN</p>
+          <p className="eyebrow mb-2">Calendário · Adm Fin</p>
           <h1 className="font-mono text-2xl font-semibold tracking-tight tabular md:text-3xl">{periodo.rotulo}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">

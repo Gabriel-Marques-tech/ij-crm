@@ -5,7 +5,7 @@ import { carregarBase, leadsAbertos } from "@/lib/admfin/servico";
 import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
 import { Simulador } from "./simulador";
 
-export const metadata = { title: "Simulador · ADM-FIN" };
+export const metadata = { title: "Simulador · Adm Fin" };
 
 const HORIZONTE_MAX = 12;
 
@@ -23,7 +23,7 @@ export default async function SimuladorPage() {
   return (
     <>
       <PageHeader
-        eyebrow="ADM-FIN · Simulador"
+        eyebrow="Adm Fin · Simulador"
         title="Simulador de caixa"
         description="E se esses leads fecharem? Usa o Orçamento previsto de cada lead aberto em Vendas e a chance de fechar da fase. Nada aqui grava no card."
       />

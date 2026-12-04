@@ -1,6 +1,6 @@
 /**
- * Contratos do ADM-FIN: um por card, escrito só por quem `edita` no ADM-FIN (`acessoAdmFin`),
- * revisado por Vendas e/ou Projetos quando o ADM-FIN pede.
+ * Contratos do Adm Fin: um por card, escrito só por quem `edita` no Adm Fin (`acessoAdmFin`),
+ * revisado por Vendas e/ou Projetos quando o Adm Fin pede.
  *
  * Fluxo: RASCUNHO → (pedir revisão: congela a versão `versao` em ContratoVersao + uma
  * ContratoRevisao PENDENTE por lado) EM_REVISAO → (todos APROVADO) PRONTO_PARA_ASSINATURA →
@@ -40,7 +40,7 @@ type Ator = PessoaComId & { nome?: string };
 type R<T = object> = ({ ok: true } & T) | { ok: false; erro: string };
 
 const LADOS: Area[] = ["VENDAS", "PROJETOS"];
-const SEM_EDICAO = "Só o ADM-FIN escreve o contrato.";
+const SEM_EDICAO = "Só o Adm Fin escreve o contrato.";
 
 // ---------------------------------------------------------------- acesso
 
@@ -179,7 +179,7 @@ export async function responderRevisao(projetoId: string, lado: Area, aprovar: b
   const rev = await db.contratoRevisao.findFirst({ where: { contratoId: c.id, versao: c.versao, lado, parecer: "PENDENTE" } });
   if (!rev) return { ok: false, erro: "Não há revisão pendente desse lado." };
   const status = await db.$transaction(async (tx) => {
-    // Condicional: se o ADM-FIN voltou a rascunho no meio, o parecer da versão antiga não vale mais.
+    // Condicional: se o Adm Fin voltou a rascunho no meio, o parecer da versão antiga não vale mais.
     const marcou = await tx.contratoRevisao.updateMany({ where: { id: rev.id, parecer: "PENDENTE" }, data: { parecer: aprovar ? "APROVADO" : "AJUSTE", comentario: texto || null, respondidoPorId: ator.id, respondidoEm: new Date() } });
     const mesmo = { id: c.id, status: "EM_REVISAO" as const, versao: c.versao };
     if (!marcou.count || !(await tx.contrato.count({ where: mesmo }))) return null;
@@ -265,7 +265,7 @@ export async function pdfDoContrato(projetoId: string): Promise<{ bytes: Uint8Ar
   return { bytes, nomeArquivo: nomeArquivoContrato(c.projeto.titulo, c.versao, final), final };
 }
 
-// ---------------------------------------------------------------- lista do ADM-FIN
+// ---------------------------------------------------------------- lista do Adm Fin
 
 export async function listarContratos() {
   const mc = await faseMontandoContrato(db);

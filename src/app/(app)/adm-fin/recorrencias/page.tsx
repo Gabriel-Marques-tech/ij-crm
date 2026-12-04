@@ -11,7 +11,7 @@ import { exigirUsuario } from "@/lib/auth/atual";
 import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
 import { AlternarRecorrencia, DialogoRecorrencia, LancarRecorrencia } from "./dialogo";
 
-export const metadata = { title: "Recorrências · ADM-FIN" };
+export const metadata = { title: "Recorrências · Adm Fin" };
 
 const FREQ = { MENSAL: "Mensal", TRIMESTRAL: "Trimestral", ANUAL: "Anual" } as const;
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -40,7 +40,7 @@ export default async function RecorrenciasPage() {
   return (
     <>
       <PageHeader
-        eyebrow="ADM-FIN · Recorrências"
+        eyebrow="Adm Fin · Recorrências"
         title="Recorrências"
         description="O que se repete: as parcelas de cada projeto, que saem do Valor fechado, e os gastos fixos da IJ. Daqui saem os lembretes."
         actions={acesso.edita ? <DialogoRecorrencia opcoes={opcoes} /> : null}
@@ -150,7 +150,7 @@ export default async function RecorrenciasPage() {
           </Tabela>
         </Secao>
 
-        <Secao titulo="lembretes" pergunta="Quem é avisado, e quando?" id="lembretes" definicoes={["Sino + WhatsApp privado para quem está na área ADM-FIN do organograma (sem ninguém lá, os admins). Um aviso por pessoa por dia, a partir das 8h."]}>
+        <Secao titulo="lembretes" pergunta="Quem é avisado, e quando?" id="lembretes" definicoes={["Sino + WhatsApp privado para quem está na área Adm Fin do organograma (sem ninguém lá, os admins). Um aviso por pessoa por dia, a partir das 8h."]}>
           <Tabela minimo="40rem" cabecalho={[{ rotulo: "Quando" }, { rotulo: "Mensagem" }]}>
             {LEMBRETES.map(([q, m]) => (
               <tr key={q} className="border-b border-border last:border-0">

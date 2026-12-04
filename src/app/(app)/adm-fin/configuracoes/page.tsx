@@ -7,7 +7,7 @@ import { exigirUsuario } from "@/lib/auth/atual";
 import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
 import { FormConfig } from "./form";
 
-export const metadata = { title: "Configurações · ADM-FIN" };
+export const metadata = { title: "Configurações · Adm Fin" };
 
 /** Configurações do Financeiro (só quem edita): saldo de partida, imposto, taxas e chance por fase. */
 export default async function ConfiguracoesPage() {
@@ -17,7 +17,7 @@ export default async function ConfiguracoesPage() {
   if (ehInesperado(dados)) return <ErroCarregamento codigo={dados.ref} />;
   return (
     <>
-      <PageHeader eyebrow="ADM-FIN · Configurações" title="Configurações do financeiro" description="O saldo de partida do caixa e os padrões do simulador. A chance por fase vale para os leads abertos de Vendas." />
+      <PageHeader eyebrow="Adm Fin · Configurações" title="Configurações do financeiro" description="O saldo de partida do caixa e os padrões do simulador. A chance por fase vale para os leads abertos de Vendas." />
       <FormConfig config={dados.config} fases={dados.fases} />
     </>
   );

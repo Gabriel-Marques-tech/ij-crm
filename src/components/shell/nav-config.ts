@@ -62,6 +62,8 @@ const ITENS: Record<Exclude<ItemDeArea, "kanban">, NavItem> = {
 
 const ITENS_GERAIS: Record<ItemGeral, NavItem> = {
   painel: { href: "/painel", label: "Painel", icon: ChartColumn },
+  // Metas do MEJ: da IJ inteira, todos leem; quem edita é o Adm Fin.
+  metas: { href: "/metas-mej", label: "Metas do MEJ", icon: Target },
   // GAB-106: o mesmo `HREF_MEMBROS` de lib/gg/membros (que é do servidor; aqui o literal).
   membros: { href: "/membros", label: "Membros", icon: Users },
   gestao: { href: "/gestao", label: "Gestão", icon: Settings2 },
@@ -93,7 +95,7 @@ export const ITENS_GG: NavItem[] = [
 export const ehRotaGG = (pathname: string) => isActive(pathname, "/gg");
 
 /**
- * Área ADM-FIN (financeiro e contratos). Como o G&G: área do hub com menu próprio nas rotas
+ * Área Adm Fin (financeiro e contratos). Como o G&G: área do hub com menu próprio nas rotas
  * `/adm-fin`, sem lado no CRM. Quem vê e quem edita vem do organograma (`lib/admfin/acesso`).
  */
 export const HREF_ADMFIN = "/adm-fin";
@@ -108,7 +110,7 @@ export const ITENS_ADMFIN: NavItem[] = [
 /** Tela do contrato de um card (`/projetos/[id]/contrato`). */
 const ehTelaDoContrato = (pathname: string) => /^\/projetos\/[^/]+\/contrato(\/|$)/.test(pathname);
 /**
- * Menu ADM-FIN: as rotas `/adm-fin` e, para quem é do ADM-FIN (`veAdmFin`), também a tela do
+ * Menu Adm Fin: as rotas `/adm-fin` e, para quem é do Adm Fin (`veAdmFin`), também a tela do
  * contrato do card. Revisor de Vendas/Projetos abre a mesma tela com o menu da área dele.
  */
 export const ehRotaAdmFin = (pathname: string, veAdmFin = false) => isActive(pathname, HREF_ADMFIN) || (veAdmFin && ehTelaDoContrato(pathname));

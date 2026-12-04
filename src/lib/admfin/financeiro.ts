@@ -1,5 +1,5 @@
 /**
- * Financeiro do ADM-FIN, parte pura (sem banco). Dinheiro em CENTAVOS inteiros: somas exatas,
+ * Financeiro do Adm Fin, parte pura (sem banco). Dinheiro em CENTAVOS inteiros: somas exatas,
  * nada de float acumulando. Dias são `YYYY-MM-DD` civis de São Paulo; meses, `YYYY-MM`.
  *
  * - Saldo = saldo inicial (na data dele) + lançamentos REALIZADOS daquele dia em diante.

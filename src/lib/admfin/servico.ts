@@ -1,5 +1,5 @@
 /**
- * Financeiro do ADM-FIN: leituras e escritas no banco. Toda escrita valida a entrada (zod) e
+ * Financeiro do Adm Fin: leituras e escritas no banco. Toda escrita valida a entrada (zod) e
  * confere `acessoAdmFin(ator).edita` aqui dentro, então nenhuma action passa sem a checagem.
  * Lançamento nunca se apaga: o estorno é outro lançamento (`estornoDeId`). Recorrência se
  * desativa. Parcela só muda enquanto não paga; "marcar paga" grava `pagoEm` e o lançamento
@@ -26,7 +26,7 @@ export const ROTULO_METODO: Record<MetodoPagamento, string> = { PIX: "Pix", BOLE
 
 const hoje = () => diaEmFuso(new Date());
 const falha = (erro: string): Resultado => ({ ok: false, erro });
-const SEM_PERMISSAO = falha("Só quem é do ADM-FIN edita o financeiro.");
+const SEM_PERMISSAO = falha("Só quem é do Adm Fin edita o financeiro.");
 
 async function podeEditar(ator: Ator) {
   return (await acessoAdmFin(ator)).edita;

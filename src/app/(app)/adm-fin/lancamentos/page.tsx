@@ -15,7 +15,7 @@ import { comTratamento, ehInesperado } from "@/lib/erros/registrar";
 import { BotaoEstornar, NovoLancamento } from "./formulario";
 import { filtroDaBusca, type BuscaLancamentos } from "./filtro";
 
-export const metadata = { title: "Lançamentos · ADM-FIN" };
+export const metadata = { title: "Lançamentos · Adm Fin" };
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const nomeMes = (m: string) => MESES[Number(m.slice(5, 7)) - 1];
@@ -59,7 +59,7 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
   return (
     <>
       <PageHeader
-        eyebrow="ADM-FIN · Lançamentos"
+        eyebrow="Adm Fin · Lançamentos"
         title="Lançamentos"
         description="Livro caixa: cada entrada e saída com o saldo depois dela. Lançamento não se apaga; o estorno vira um lançamento contrário."
         actions={

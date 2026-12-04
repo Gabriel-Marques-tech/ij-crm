@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/lib/auth/atual";
 import * as fin from "@/lib/admfin/servico";
+import * as mej from "@/lib/admfin/metas-mej";
 import { comTratamento, type Inesperado } from "@/lib/erros/registrar";
 
 /**
@@ -14,12 +15,13 @@ export type EstadoFin = { ok: true; id?: string } | { erro: string } | Inesperad
 async function rodar(contexto: string, corpo: (ator: fin.Ator) => Promise<fin.Resultado>): Promise<EstadoFin> {
   return comTratamento(contexto, async (): Promise<EstadoFin> => {
     // Quem escreve é decidido pelo organograma (`acessoAdmFin().edita`, no serviço), não pelo papel:
-    // ADM-FIN costuma ser VISUALIZADOR no CRM (como nos contratos).
+    // Adm Fin costuma ser VISUALIZADOR no CRM (como nos contratos).
     const u = await exigirUsuario();
     const r = await corpo({ id: u.id, papel: u.papel });
     if (!r.ok) return { erro: r.erro };
     revalidatePath("/adm-fin", "layout");
     revalidatePath("/projetos", "layout");
+    revalidatePath("/metas-mej");
     return r;
   });
 }
@@ -34,3 +36,8 @@ export const excluirParcelaAction = async (id: unknown) => rodar("admfin.parcela
 export const marcarParcelaPagaAction = async (id: unknown, pagoEm: unknown) => rodar("admfin.parcela.pagar", (a) => fin.marcarParcelaPaga(a, id, pagoEm));
 export const desmarcarParcelaAction = async (id: unknown) => rodar("admfin.parcela.desmarcar", (a) => fin.desmarcarParcela(a, id));
 export const salvarConfigAction = async (dados: unknown) => rodar("admfin.config.salvar", (a) => fin.salvarConfig(a, dados));
+
+// Metas do MEJ
+export const salvarMetaMejAction = async (id: string | null, dados: unknown) => rodar("admfin.mej.salvar", (a) => mej.salvarMetaMej(a, typeof id === "string" ? id : null, dados));
+export const excluirMetaMejAction = async (id: unknown) => rodar("admfin.mej.excluir", (a) => mej.excluirMetaMej(a, id));
+export const criarMetasPadraoAction = async (ano: unknown) => rodar("admfin.mej.padrao", (a) => mej.criarMetasPadrao(a, ano));

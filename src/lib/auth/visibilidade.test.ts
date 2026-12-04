@@ -100,9 +100,9 @@ describe("ehDaArea", () => {
 
 describe("itensGerais", () => {
   it("Gestão só para gestor e admin; Membros para todos, visualizador inclusive (GAB-106)", () => {
-    expect(itensGerais(ADMIN)).toEqual(["painel", "membros", "gestao", "perfil"]);
-    expect(itensGerais(GESTOR_VENDAS)).toEqual(["painel", "membros", "gestao", "perfil"]);
-    for (const p of [VENDEDOR, MEMBRO_PROJETOS, VISUALIZADOR]) expect(itensGerais(p)).toEqual(["painel", "membros", "perfil"]);
+    expect(itensGerais(ADMIN)).toEqual(["painel", "metas", "membros", "gestao", "perfil"]);
+    expect(itensGerais(GESTOR_VENDAS)).toEqual(["painel", "metas", "membros", "gestao", "perfil"]);
+    for (const p of [VENDEDOR, MEMBRO_PROJETOS, VISUALIZADOR]) expect(itensGerais(p)).toEqual(["painel", "metas", "membros", "perfil"]);
   });
 });
 

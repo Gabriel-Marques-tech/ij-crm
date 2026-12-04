@@ -394,8 +394,8 @@ export async function moverCard(
 }
 
 /**
- * ADM-FIN: abrir o contrato leva o card de Vendas para Montando contrato (se ainda está antes
- * dele). Porta própria porque quem é do ADM-FIN costuma ter papel VISUALIZADOR no CRM: quem
+ * Adm Fin: abrir o contrato leva o card de Vendas para Montando contrato (se ainda está antes
+ * dele). Porta própria porque quem é do Adm Fin costuma ter papel VISUALIZADOR no CRM: quem
  * chama confere `acessoAdmFin(...).edita`. A trava de contrato (proposta aceita) continua valendo.
  * Nunca recua o card nem tira de terminal. `mudou: false` quando não havia o que mover.
  */

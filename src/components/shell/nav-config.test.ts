@@ -34,9 +34,9 @@ describe("itensDoMenu", () => {
 
 describe("itensDaGaveta", () => {
   it("Gestão só para gestor e admin; Membros para todos (GAB-106)", () => {
-    expect(rotulos(itensDaGaveta(VENDEDOR))).toEqual(["Painel", "Membros", "Meu perfil"]);
-    expect(rotulos(itensDaGaveta(pessoa("GESTOR", "VENDAS")))).toEqual(["Painel", "Membros", "Gestão", "Meu perfil"]);
-    expect(rotulos(itensDaGaveta(ADMIN))).toEqual(["Painel", "Membros", "Gestão", "Meu perfil"]);
+    expect(rotulos(itensDaGaveta(VENDEDOR))).toEqual(["Painel", "Metas do MEJ", "Membros", "Meu perfil"]);
+    expect(rotulos(itensDaGaveta(pessoa("GESTOR", "VENDAS")))).toEqual(["Painel", "Metas do MEJ", "Membros", "Gestão", "Meu perfil"]);
+    expect(rotulos(itensDaGaveta(ADMIN))).toEqual(["Painel", "Metas do MEJ", "Membros", "Gestão", "Meu perfil"]);
     expect(itensDaGaveta(VENDEDOR).find((i) => i.label === "Membros")?.href).toBe("/membros");
   });
 
@@ -137,7 +137,7 @@ describe("itemAtivo", () => {
   });
 });
 
-describe("ADM-FIN", () => {
+describe("Adm Fin", () => {
   it("rotas /adm-fin usam o menu próprio, e Caixa só acende na raiz", () => {
     expect(ehRotaAdmFin("/adm-fin/simulador")).toBe(true);
     expect(ehRotaAdmFin("/adm-financeiro")).toBe(false);
@@ -146,10 +146,10 @@ describe("ADM-FIN", () => {
     expect(itemAdmFinAtivo(caixa, "/adm-fin/lancamentos")).toBe(false);
     expect(itemAdmFinAtivo(ITENS_ADMFIN[1], "/adm-fin/lancamentos")).toBe(true);
   });
-  it("a tela do contrato abre no menu ADM-FIN só para quem é do ADM-FIN", () => {
+  it("a tela do contrato abre no menu Adm Fin só para quem é do Adm Fin", () => {
     expect(ehRotaAdmFin("/projetos/abc/contrato", true)).toBe(true);
     expect(ehRotaAdmFin("/projetos/abc/contrato", false)).toBe(false);
     expect(ehRotaAdmFin("/projetos/abc", true)).toBe(false);
-    expect(itemAdmFinAtivo(ITENS_ADMFIN[5], "/projetos/abc/contrato")).toBe(true);
+    expect(itemAdmFinAtivo(ITENS_ADMFIN.find((i) => i.href === "/adm-fin/contratos")!, "/projetos/abc/contrato")).toBe(true);
   });
 });

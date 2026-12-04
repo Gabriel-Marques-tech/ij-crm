@@ -8,8 +8,8 @@ import { DialogoParcela, Desmarcar, ExcluirParcela, MarcarPaga } from "./parcela
 import { Ponto, R, ddmm } from "./ui";
 
 /**
- * Seção "Financeiro" do card do projeto (mesmo painel da "Proposta"). ADM-FIN que edita: valores,
- * parcelas, marcar paga e editar. Quem lê o ADM-FIN (Presidência, VP): os mesmos números, sem
+ * Seção "Financeiro" do card do projeto (mesmo painel da "Proposta"). Adm Fin que edita: valores,
+ * parcelas, marcar paga e editar. Quem lê o Adm Fin (Presidência, VP): os mesmos números, sem
  * botões. Os demais: só a situação de cada parcela, sem valores. Sem parcela e sem quem edite,
  * a seção não aparece.
  */
@@ -103,7 +103,7 @@ export async function SecaoFinanceiro({ projetoId, usuario }: { projetoId: strin
           </p>
         )
       ) : null}
-      {acesso.edita ? <p className="mt-2 text-xs text-fg-faint">Quem não é do ADM-FIN vê só a situação das parcelas.</p> : null}
+      {acesso.edita ? <p className="mt-2 text-xs text-fg-faint">Quem não é do Adm Fin vê só a situação das parcelas.</p> : null}
     </section>
   );
 }

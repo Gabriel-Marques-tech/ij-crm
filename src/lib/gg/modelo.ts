@@ -128,7 +128,7 @@ const ordenarCargos = (cs: Iterable<Cargo>): Cargo[] => CARGOS.filter((c) => [..
  * - diretoria em área institucional (Presidência, Vice) → GESTOR sem área (gestor das DUAS áreas),
  *   o que quer que a pessoa ocupe além disso (sem lado, sem cargo, sem conflito);
  * - diretoria do lado da conta (Vendas/Projetos) → GESTOR desse lado (em Projetos, com cargo DIRETOR);
- * - diretoria de área sem lado no CRM (G&G, Marketing, ADM-FIN) não dá gestão: segue a regra de
+ * - diretoria de área sem lado no CRM (G&G, Marketing, Adm Fin) não dá gestão: segue a regra de
  *   membro (a caneta do G&G vem de `ehGG`, não do papel), e diretoria do outro lado (não principal)
  *   também não dá gestão do lado da conta;
  * lado da área (Projetos/Vendas) → PROJETOS/VENDEDOR; outra área → VISUALIZADOR;

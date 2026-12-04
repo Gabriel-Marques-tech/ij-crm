@@ -1,6 +1,6 @@
 /**
  * GET /api/projetos/[id]/contrato/proposta-pdf — o PDF da proposta (versão final; sem versão, o
- * rascunho) para o leitor da tela do contrato. Pelo acesso ao CONTRATO: o ADM-FIN e os revisores
+ * rascunho) para o leitor da tela do contrato. Pelo acesso ao CONTRATO: o Adm Fin e os revisores
  * leem a proposta aprovada ao lado da folha, mesmo sem acesso à tela da proposta.
  */
 import { erroInesperado, respostaTexto, semSessao } from "@/lib/anexos/resposta";

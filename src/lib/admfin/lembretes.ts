@@ -5,7 +5,7 @@
  * - Parcela não paga: 3 dias antes, no dia, e atrasada (1 dia depois e a cada 3 dias), com multa
  *   de 2% + juros de 1% ao mês ou fração no texto.
  * - Gasto recorrente ativo: 2 dias antes da ocorrência (se ainda não foi lançado no mês).
- * - Para quem está em área ADM-FIN do organograma (`acessoNaBase(...).edita`); sem ninguém lá, os admins.
+ * - Para quem está em área Adm Fin do organograma (`acessoNaBase(...).edita`); sem ninguém lá, os admins.
  * - Idempotente: o título traz a parcela/gasto e a situação do dia; aviso FINANCEIRO com o mesmo título,
  *   para a mesma pessoa, criado hoje (SP) não se repete. Só a partir das 8h de São Paulo.
  */
@@ -25,7 +25,7 @@ const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 type Lembrete = { titulo: string; projetoId: string | null };
 
-/** Quem recebe: membros das áreas ADM-FIN; sem nenhum, os admins ativos. */
+/** Quem recebe: membros das áreas Adm Fin; sem nenhum, os admins ativos. */
 async function destinatarios(): Promise<string[]> {
   const [org, usuarios] = await Promise.all([carregarOrg(), db.usuario.findMany({ where: { ativo: true }, select: { id: true, papel: true } })]);
   const admfin = usuarios.filter((u) => acessoNaBase(org, u.id).edita).map((u) => u.id);

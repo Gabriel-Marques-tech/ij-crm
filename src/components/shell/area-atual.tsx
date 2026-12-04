@@ -18,7 +18,7 @@ function gravarUltimaArea(area: Area) {
 type Navegacao = {
   pessoa: PessoaComEntrada;
   inicio: PaginaInicial;
-  /** Mostra a área ADM-FIN na gaveta (lê o Financeiro e os Contratos). */
+  /** Mostra a área Adm Fin na gaveta (lê o Financeiro e os Contratos). */
   veAdmFin: boolean;
   /** Área do menu agora. */
   area: Area;

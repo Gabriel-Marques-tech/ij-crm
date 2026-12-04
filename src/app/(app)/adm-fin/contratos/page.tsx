@@ -26,7 +26,7 @@ function quando(d: Date, agora: Date): string {
   return DIA.format(d);
 }
 
-/** Contratos do ADM-FIN: todo card em Montando contrato (ou além, em Vendas) e todo card com contrato. O acesso vem do layout. */
+/** Contratos do Adm Fin: todo card em Montando contrato (ou além, em Vendas) e todo card com contrato. O acesso vem do layout. */
 export default async function ContratosPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const pedido = (await searchParams).f;
   const f = FILTROS.some((x) => x.k === pedido) ? pedido! : "andamento";
@@ -36,9 +36,9 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        eyebrow="ADM-FIN · Contratos"
+        eyebrow="Adm Fin · Contratos"
         title="Contratos"
-        description="Todo card que chegou em Montando contrato. Só o ADM-FIN escreve; Vendas e Projetos revisam quando o ADM-FIN pede."
+        description="Todo card que chegou em Montando contrato. Só o Adm Fin escreve; Vendas e Projetos revisam quando o Adm Fin pede."
         actions={
           <nav className="flex rounded-[10px] border border-border bg-surface p-1 text-sm" aria-label="Filtro">
             {FILTROS.map((x) => (

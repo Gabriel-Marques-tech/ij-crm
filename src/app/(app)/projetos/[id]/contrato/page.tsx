@@ -20,8 +20,8 @@ export const metadata = { title: "Contrato" };
 const DIA = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" });
 
 /**
- * Contrato do Projeto (ADM-FIN): a tela da proposta em três colunas — documentos do card à
- * esquerda (com o leitor), a folha do modelo no centro e ações/dados à direita. Só o ADM-FIN
+ * Contrato do Projeto (Adm Fin): a tela da proposta em três colunas — documentos do card à
+ * esquerda (com o leitor), a folha do modelo no centro e ações/dados à direita. Só o Adm Fin
  * edita; Vendas e Projetos leem e, quando a revisão é pedida, aprovam ou pedem ajuste.
  */
 export default async function ContratoPage({ params }: { params: Promise<{ id: string }> }) {
@@ -61,7 +61,7 @@ export default async function ContratoPage({ params }: { params: Promise<{ id: s
           <EstadoVazio
             mascote="notebook"
             titulo="Este projeto ainda não tem contrato"
-            texto={acesso.edita ? "Monte o contrato a partir do modelo: os dados da empresa, do contato e da proposta já entram preenchidos." : "O ADM-FIN monta o contrato a partir do modelo; você vê aqui quando ele existir."}
+            texto={acesso.edita ? "Monte o contrato a partir do modelo: os dados da empresa, do contato e da proposta já entram preenchidos." : "O Adm Fin monta o contrato a partir do modelo; você vê aqui quando ele existir."}
             acao={acesso.edita ? <CriarContrato projetoId={id} /> : undefined}
           />
         </section>

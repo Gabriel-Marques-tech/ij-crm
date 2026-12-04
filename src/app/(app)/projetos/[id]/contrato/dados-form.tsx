@@ -56,7 +56,7 @@ function Grupo({ titulo, children, aberto }: { titulo: string; children: ReactNo
   );
 }
 
-/** Formulário de "Dados do contrato" (só ADM-FIN, só no rascunho). */
+/** Formulário de "Dados do contrato" (só Adm Fin, só no rascunho). */
 export function DadosForm({ d, mudar }: { d: DadosContrato; mudar: (d: DadosContrato) => void }) {
   const txt = <G extends "contratante" | "contratada" | "testemunha">(g: G, c: keyof DadosContrato[G], rotulo: string, largo = false) => (
     <Campo rotulo={rotulo} largo={largo}>

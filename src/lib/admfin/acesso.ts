@@ -4,7 +4,7 @@ import { descendentes } from "@/lib/gg/modelo";
 import { carregarBase, postosDe, type BaseOrg } from "@/lib/gg/organizacao";
 
 /**
- * Quem entra no ADM-FIN. Vale pelo organograma, como o G&G (`ehEditorGG`):
+ * Quem entra no Adm Fin. Vale pelo organograma, como o G&G (`ehEditorGG`):
  * - **edita** (Financeiro e Contratos): admin, ou conta ligada a membro ativo que ocupa hoje
  *   posição numa área marcada `eh_adm_fin` (ou subárea dela);
  * - **lê**: quem edita, mais quem ocupa posição institucional (Presidência, VP).

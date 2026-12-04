@@ -138,7 +138,7 @@ export function TelaContrato(p: Props) {
     } else setErroAssinado(r.erro === "INESPERADO" ? { texto: "Não foi possível marcar o contrato assinado. Erro no servidor.", ref: r.ref } : { texto: r.erro ?? "Falha ao enviar." });
   }
 
-  const statusTexto = editavel ? `editando · v${p.versao} rascunho${sujo ? " · não salvo" : ""}` : p.edita ? `v${p.versao} · ${p.status === "EM_REVISAO" ? "em revisão" : p.status === "ASSINADO" ? "assinado" : "somente leitura"}` : `somente leitura${p.status === "EM_REVISAO" ? " · revisão pedida pelo ADM-FIN" : ""}`;
+  const statusTexto = editavel ? `editando · v${p.versao} rascunho${sujo ? " · não salvo" : ""}` : p.edita ? `v${p.versao} · ${p.status === "EM_REVISAO" ? "em revisão" : p.status === "ASSINADO" ? "assinado" : "somente leitura"}` : `somente leitura${p.status === "EM_REVISAO" ? " · revisão pedida pelo Adm Fin" : ""}`;
 
   const esquerda = doc ? (
     <div className="flex min-w-0 flex-col gap-3">
@@ -291,12 +291,12 @@ export function TelaContrato(p: Props) {
 
       <Caixa titulo="Contrato">
         <Linha k="Com a caneta" v={p.meta.caneta} />
-        <Linha k="Lado" v="ADM-FIN" />
+        <Linha k="Lado" v="Adm Fin" />
         <Linha k="Modelo" v="Prestação de serviços v2026" />
         <Linha k="Criado em" v={p.meta.criadoEm} mono />
         {p.meta.enviado ? <Linha k="Enviado" v={p.meta.enviado} mono /> : null}
         {p.meta.assinado ? <Linha k="Assinado" v={p.meta.assinado} mono /> : null}
-        <p className="text-xs text-fg-faint">Só o ADM-FIN edita. Vendas e Projetos leem e aprovam quando a revisão é pedida.</p>
+        <p className="text-xs text-fg-faint">Só o Adm Fin edita. Vendas e Projetos leem e aprovam quando a revisão é pedida.</p>
       </Caixa>
 
       {p.ajuste ? (

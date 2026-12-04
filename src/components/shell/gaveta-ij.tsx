@@ -22,7 +22,7 @@ const COR_DA_AREA: Record<Area, { ponto: string; texto: string; borda: string }>
 /** Gente & Gestão: área do hub sem lado no CRM (ver `ITENS_GG`). */
 const COR_GG = { ponto: "bg-chart-5", texto: "text-chart-5", borda: "border-chart-5/40" };
 
-/** ADM-FIN: área do hub (financeiro e contratos), no amarelo da paleta. */
+/** Adm Fin: área do hub (financeiro e contratos), no amarelo da paleta. */
 const COR_ADMFIN = { ponto: "bg-chart-3", texto: "text-chart-3", borda: "border-chart-3/40" };
 
 /** O ícone da IJ: abre a gaveta, não navega (§4.1). */
@@ -52,11 +52,11 @@ export function IndicadorArea({ className }: { className?: string }) {
   const cor = admfin ? COR_ADMFIN : gg ? COR_GG : COR_DA_AREA[area];
   return (
     <p
-      className={cn("flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-1.5 py-1 text-[10px] font-medium uppercase", admfin ? "tracking-normal" : "tracking-eyebrow", cor.borda, cor.texto, className)}
+      className={cn("flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-1.5 py-1 text-[10px] font-medium", admfin ? "tracking-normal" : "uppercase tracking-eyebrow", cor.borda, cor.texto, className)}
     >
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", cor.ponto)} />
       <span className="sr-only">Área atual: </span>
-      {admfin ? "ADM-FIN" : gg ? "G&G" : ROTULO_AREA[area]}
+      {admfin ? "Adm Fin" : gg ? "G&G" : ROTULO_AREA[area]}
     </p>
   );
 }
@@ -124,7 +124,7 @@ export function GavetaIJ() {
                 className={cn(CLASSE_LINHA, ehRotaAdmFin(pathname, veAdmFin) ? CLASSE_LINHA_ATIVA : CLASSE_LINHA_NORMAL)}
               >
                 <span aria-hidden className={cn("size-2 shrink-0 rounded-full", COR_ADMFIN.ponto)} />
-                <span className="flex-1">ADM-FIN</span>
+                <span className="flex-1">Adm Fin</span>
               </Link>
             ) : null}
           </nav>

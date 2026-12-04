@@ -1,5 +1,5 @@
 /**
- * POST /api/projetos/[id]/contrato/assinado — "Contrato assinado" na tela do contrato (ADM-FIN).
+ * POST /api/projetos/[id]/contrato/assinado — "Contrato assinado" na tela do contrato (Adm Fin).
  * Corpo = o PDF cru, nome em `X-Nome-Arquivo` (como /contrato-assinado e /anexos). Passa pela porta
  * única `marcarContratoAssinado` (dentro de `concluirAssinatura`) e cria as parcelas do contrato.
  */
