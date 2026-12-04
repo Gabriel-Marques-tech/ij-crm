@@ -260,10 +260,14 @@ export async function editarMembro(id: string, d: DadosMembro, ator: AtorGG): Pr
       if (!atual) throw new Recusa("NAO_ENCONTRADO");
       const usuarioId = atual.usuarioId ?? (await contaPorEmail(tx, email));
       await tx.membro.update({ where: { id }, data: { nome, email, status: d.status, usuarioId } });
-      // Um nome só: a conta ligada leva o nome novo (só o nome, qualquer que seja o papel dela).
-      if (usuarioId && atual.nome !== nome) {
-        await tx.usuario.update({ where: { id: usuarioId }, data: { nome } });
-        contaDoNome = usuarioId;
+      // Um nome só: a conta ligada (ou ligada agora, pelo e-mail) fica com o nome salvo, mesmo que já
+      // estivesse diferente do da ficha. Só o nome, qualquer que seja o papel dela.
+      if (usuarioId) {
+        const conta = await tx.usuario.findUnique({ where: { id: usuarioId }, select: { nome: true } });
+        if (conta && conta.nome !== nome) {
+          await tx.usuario.update({ where: { id: usuarioId }, data: { nome } });
+          contaDoNome = usuarioId;
+        }
       }
       const mudou = [atual.nome !== nome && "nome", atual.email !== email && "e-mail", atual.status !== d.status && "status"].filter(Boolean);
       if (mudou.length) await historico(tx, id, `Dados alterados: ${mudou.join(", ")}`, ator);

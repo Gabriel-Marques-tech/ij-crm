@@ -1243,11 +1243,11 @@ Standalone (`compose.prod.yml`): as mesmas três variáveis no `.env`
 ### Regras e operação
 
 - **Cadastro**: a gestão cadastra nome, email, papel, área e cargos (botão
-  **Cadastrar**). Com o Google ligado, o diálogo diz que a pessoa já pode entrar e
+  **Cadastrar pessoa**). Com o Google ligado, o diálogo diz que a pessoa já pode entrar e
   o link de convite fica opcional ("Mostrar link de convite"), para quem preferir
   senha.
 - **Conta amarrada**: o 1º login grava o `sub` do Google (`usuario.google_sub`) e
-  a etiqueta **Google** aparece na Gestão. Depois só essa conta Google entra
+  a etiqueta **Google** aparece na ficha do membro. Depois só essa conta Google entra
   naquele usuário ("Esta conta Google não é a que está ligada ao seu usuário").
   Trocar o email (Perfil → Email) limpa o `sub`; o próximo login com Google amarra
   de novo. Pessoa recriou a conta Google: botão **Desligar Google** (ícone de

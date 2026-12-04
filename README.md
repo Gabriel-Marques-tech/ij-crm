@@ -651,7 +651,7 @@ Serviço em `src/lib/propostas/comentarios.ts` (tela e MCP chamam as mesmas fun�
   mensagem antes (`FOR UPDATE`). Nada vai para o grupo.
 - **Remetentes desconhecidos**: telefone/LID **mascarado**, total e última vez, nunca conteúdo.
   "Vincular a usuário" grava `telefone_whatsapp` (telefone) ou `whatsapp_lid` (LID) e apaga a linha;
-  recusa se o usuário já tem outro valor (troca é em Usuários) ou se for gestor mexendo em admin. Atômico:
+  recusa se o usuário já tem outro valor (a troca é na ficha do membro, em Membros → Conta no CRM → Editar) ou se for gestor mexendo em admin. Atômico:
   o UPDATE confere no `where` o telefone/LID/papel/ativo lidos; mudou no meio → "mudou enquanto você vinculava".
 - **Descartadas por dia** (14 dias): `contador_descartadas.total` e `nao_classificadas` (GAB-39).
 - **Últimas 50 processadas**, cada uma com link para o card (via Timeline).
@@ -1195,7 +1195,7 @@ Spec: `docs/superpowers/specs/2026-11-03-areas-hub-design.md`. As URLs não muda
   `ij_area`, apagado no login e no logout), e sem cookie a de entrada. Ao abrir `/`, a entrada vence
   a última área: quem é das duas áreas vai a `/semana?area=<ÁREA>`, e o menu e o cookie seguem.
 - **Entrada (`/`):** membro e gestor com área entram na própria. ADMIN, gestor sem área e visualizador
-  entram na `usuario.area_entrada`, definida em Gestão de usuários (sem valor = Geral = `/painel`).
+  entram na `usuario.area_entrada`, gravada na conta, que se vê na ficha do membro em Membros (sem valor = Geral = `/painel`).
   Essa coluna não dá lado na caneta; quem dá é `usuario.area`.
 
 ## Testes

@@ -355,7 +355,31 @@ describe("criarFichaDaContaAction: conta sem ficha ganha ficha ligada", () => {
     expect(await criarFichaDaContaAction("nao-existe")).toEqual({ erro: "Conta não encontrada." });
     const c = await db.usuario.create({ data: { nome: "Outra", email: "outra@ij.test", papel: "VENDEDOR" } });
     exigirPapel.mockRejectedValue(new Error("sem permissão"));
+    exigirPapel.mockClear();
     await criarFichaDaContaAction(c.id).catch(() => undefined);
+    expect(exigirPapel).toHaveBeenCalledWith("GESTOR");
     expect(await db.membro.count()).toBe(0);
+  });
+
+  it("ficha desligada (INATIVO) com o mesmo e-mail e sem conta: recusa e não reingressa nem liga nada", async () => {
+    await como("GESTOR");
+    const c = await db.usuario.create({ data: { nome: "Volta", email: "volta@ij.test", papel: "VENDEDOR" } });
+    const m = await db.membro.create({ data: { nome: "Volta Antiga", email: "volta@ij.test", status: "INATIVO" } });
+    const r = await criarFichaDaContaAction(c.id);
+    expect(r.membroId).toBeUndefined();
+    expect(r.erro).toMatch(/desligada/);
+    expect(r.erro).toMatch(/reingresso/);
+    expect(await db.membro.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ status: "INATIVO", usuarioId: null });
+    expect(await db.membro.count()).toBe(1);
+    expect(await db.vinculoIj.count()).toBe(0);
+    expect(await db.historicoOrg.count()).toBe(0);
+  });
+
+  it("ficha ativa com o mesmo e-mail e sem conta continua sendo ligada", async () => {
+    await como("GESTOR");
+    const c = await db.usuario.create({ data: { nome: "Ativa", email: "ativa@ij.test", papel: "VENDEDOR" } });
+    const m = await db.membro.create({ data: { nome: "Ativa Ficha", email: "ativa@ij.test", status: "ATIVO" } });
+    expect((await criarFichaDaContaAction(c.id)).membroId).toBe(m.id);
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m.id } })).usuarioId).toBe(c.id);
   });
 });

@@ -265,7 +265,7 @@ class UsuarioMudou extends Error {}
 /**
  * Grava o telefone (`telefone_whatsapp`) ou o LID (`whatsapp_lid`) do
  * remetente desconhecido no usuário e apaga a linha do painel. Não
- * sobrescreve um telefone/LID diferente já cadastrado (troca é em Usuários).
+ * sobrescreve um telefone/LID diferente já cadastrado (a troca é na ficha do membro, em Membros).
  * Gestor não mexe em admin (mesma regra de `atualizarUsuario`).
  */
 export async function vincularRemetente(

@@ -300,7 +300,13 @@ export async function criarFichaDaContaAction(usuarioId: string): Promise<{ erro
     if (!u) return { erro: "Conta não encontrada." };
     if (u.membro) return { erro: "Esta conta já tem ficha." };
     try {
-      const m = await db.$transaction((tx) => membroDaContaTx(tx, { usuarioId: u.id, nome: u.nome, email: u.email }, { id: ator.id, nome: ator.nome ?? "", papel: ator.papel }, { criarNovo: true }));
+      const m = await db.$transaction(async (tx) => {
+        // Ficha desligada com este e-mail: ligar reingressaria a pessoa sem ninguém pedir (o "Criar conta" também recusa).
+        const email = normalizarEmail(u.email);
+        const soltas = await tx.membro.findMany({ where: { usuarioId: null, status: "INATIVO", email: { not: null } }, select: { email: true } });
+        if (email && soltas.some((x) => normalizarEmail(x.email!) === email)) throw new Recusa("DADOS_INVALIDOS", "Já existe uma ficha desligada com o e-mail desta conta. Registre o reingresso nela, em Membros, e crie a ficha da conta de novo.");
+        return membroDaContaTx(tx, { usuarioId: u.id, nome: u.nome, email: u.email }, { id: ator.id, nome: ator.nome ?? "", papel: ator.papel }, { criarNovo: true });
+      });
       revalidatePath("/membros", "layout");
       revalidatePath("/gg", "layout");
       return { membroId: m.id };

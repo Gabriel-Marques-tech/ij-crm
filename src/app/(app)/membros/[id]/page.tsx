@@ -5,7 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { Chip, Painel, diaBR } from "@/components/gg/ui";
 import { temPapelMinimo } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/atual";
-import { ROTULO_AREA } from "@/lib/auth/areas";
+import { cargosDe, ROTULO_AREA, ROTULO_AREA_ENTRADA } from "@/lib/auth/areas";
+import { areaDeEntrada } from "@/lib/auth/visibilidade";
 import { etiquetasDaConta } from "@/lib/auth/situacao-conta";
 import { ocupacoesPorConta, opcoesDePosicao } from "@/lib/auth/cadastro";
 import { contaParaGestao } from "@/lib/auth/usuarios";
@@ -62,13 +63,13 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   if (!veFichaCompleta(ator, m, editor)) return <FichaResumida base={base} membroId={id} />;
   // A conta completa (WhatsApp, pedido de senha, convite) só é lida para a gestão; os demais, só o resumo.
   const [conta, contaGestao, hist, projetos, saldo, faltas, responsavelDe] = await Promise.all([
-    m.usuarioId && !gestao ? db.usuario.findUnique({ where: { id: m.usuarioId }, select: { ativo: true, senhaHash: true, googleSub: true } }) : null,
+    m.usuarioId && !gestao ? db.usuario.findUnique({ where: { id: m.usuarioId }, select: { papel: true, area: true, cargos: true, ativo: true, senhaHash: true, googleSub: true } }) : null,
     m.usuarioId && gestao ? contaParaGestao(m.usuarioId) : null,
     historicoDe(id),
     m.usuarioId ? projetosDe(m.usuarioId) : [],
     saldoDemandas(id),
     m.usuarioId === ator.id || editor || gestao ? listarAusencias(ator).then((as) => as.filter((a) => a.membroId === id)) : null,
-    gestao && m.usuarioId && m.status === "INATIVO" ? Promise.all([db.projeto.count({ where: { responsavelId: m.usuarioId, deletadoEm: null } }), db.tarefa.count({ where: { responsavelId: m.usuarioId, deletadoEm: null, status: { notIn: ["FEITA", "CANCELADA"] } } })]) : null,
+    m.usuarioId && m.status === "INATIVO" ? Promise.all([db.projeto.count({ where: { responsavelId: m.usuarioId, deletadoEm: null } }), db.tarefa.count({ where: { responsavelId: m.usuarioId, deletadoEm: null, status: { notIn: ["FEITA", "CANCELADA"] } } })]) : null,
   ]);
   const ocs = base.ocupacoes.filter((o) => o.membroId === id);
   const atuais = ocs.filter((o) => vigente(o, base.hoje));
@@ -90,7 +91,6 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
           ? {
               id: contaGestao.id,
               nome: contaGestao.nome,
-              email: contaGestao.email,
               papel: contaGestao.papel,
               area: contaGestao.area,
               cargos: contaGestao.cargos,
@@ -107,9 +107,21 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
         sugestao,
         difere: contaGestao ? contaDifere(contaGestao, d) : false,
         contaSugerida,
+        entraEm: contaGestao ? ROTULO_AREA_ENTRADA[areaDeEntrada(contaGestao)] : null,
         desligado: m.status === "INATIVO" ? { cards: responsavelDe?.[0] ?? 0, tarefas: responsavelDe?.[1] ?? 0 } : null,
       }
-    : { nivel: "resumo", temConta: !!conta, convitePendente: !!conta && !conta.senhaHash && !conta.googleSub, contaAtiva: !!conta?.ativo, sugestao, temEmail: !!m.email };
+    : {
+        nivel: "resumo",
+        temConta: !!conta,
+        convitePendente: !!conta && !conta.senhaHash && !conta.googleSub,
+        contaAtiva: !!conta?.ativo,
+        sugestao,
+        temEmail: !!m.email,
+        // Só as strings e os sinais prontos: nada de WhatsApp, pedido de senha ou link chega ao cliente.
+        contaAtual: conta ? descreverConta({ papel: conta.papel, area: conta.area, cargos: cargosDe(conta) }) : null,
+        difere: conta ? contaDifere(conta, d) : false,
+        desligado: m.status === "INATIVO" ? { cards: responsavelDe?.[0] ?? 0, tarefas: responsavelDe?.[1] ?? 0 } : null,
+      };
 
   return (
     <div className="space-y-5">

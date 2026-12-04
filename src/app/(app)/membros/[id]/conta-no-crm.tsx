@@ -31,7 +31,6 @@ import { ConviteEnviado, LinkGerado } from "../_conta/convidar-dialog";
 export type ContaGestaoTela = {
   id: string;
   nome: string;
-  email: string;
   papel: Papel;
   area: Area | null;
   cargos: Cargo[];
@@ -56,9 +55,22 @@ export type VisaoConta =
       sugestao: string;
       difere: boolean;
       contaSugerida: string;
+      /** "entra em <área>" (`areaDeEntrada`), calculado na página; só quando há conta. */
+      entraEm: string | null;
       desligado: { cards: number; tarefas: number } | null;
     }
-  | { nivel: "resumo"; temConta: boolean; convitePendente: boolean; contaAtiva: boolean; sugestao: string; temEmail: boolean };
+  | {
+      nivel: "resumo";
+      temConta: boolean;
+      convitePendente: boolean;
+      contaAtiva: boolean;
+      sugestao: string;
+      temEmail: boolean;
+      /** A conta de hoje em uma linha (papel, lado, cargos), pronta; null sem conta. */
+      contaAtual: string | null;
+      difere: boolean;
+      desligado: { cards: number; tarefas: number } | null;
+    };
 
 type Gestao = Extract<VisaoConta, { nivel: "gestao" }>;
 
@@ -98,6 +110,18 @@ function BlocoResumo({ v }: { v: Extract<VisaoConta, { nivel: "resumo" }> }) {
       <p>
         O organograma sugere: <b>{v.sugestao}</b>
       </p>
+      {v.contaAtual ? <p className="font-mono text-xs text-fg-mute">Hoje no CRM: {v.contaAtual}</p> : null}
+      {v.difere ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tom="aviso">difere do organograma</Chip>
+          <span className="text-xs text-fg-faint">Quem é da gestão aplica na conta.</span>
+        </div>
+      ) : null}
+      {v.desligado && v.contaAtiva ? (
+        <p className="text-xs text-warn">
+          Desligado com conta ativa: responsável por {v.desligado.cards} card(s) e {v.desligado.tarefas} tarefa(s) abertas. Alguém da gestão repassa o que for preciso e desativa a conta.
+        </p>
+      ) : null}
       <p className="text-xs text-fg-faint">A conta do CRM é cuidada pela gestão.</p>
     </Moldura>
   );
@@ -128,7 +152,7 @@ function BlocoGestao({ v }: { v: Gestao }) {
       </p>
       {conta ? (
         <p className="font-mono text-xs text-fg-mute">
-          Hoje no CRM: {descreverConta(conta)} · WhatsApp: {conta.telefoneWhatsapp ?? "não informado"}
+          Hoje no CRM: {descreverConta(conta)}{v.entraEm ? ` · entra em ${v.entraEm}` : ""} · WhatsApp: {conta.telefoneWhatsapp ?? "não informado"}
         </p>
       ) : null}
       {v.difere ? (
@@ -200,7 +224,6 @@ function ControlesDaConta({ conta, ator }: { conta: ContaGestaoTela; ator: Gesta
   function definirAdmin(administrador: boolean, confirmarConta?: string) {
     const f = new FormData();
     f.set("usuarioId", conta.id);
-    f.set("nome", conta.nome);
     f.set("adminNoForm", "1");
     if (administrador) f.set("administrador", "1");
     if (confirmarConta) f.set("confirmarConta", confirmarConta);
@@ -362,7 +385,11 @@ function CriarConta({ v, onCriado }: { v: Gestao; onCriado: (r: EstadoConvite) =
         ))
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          {v.contaSugerida ? <span className="text-xs text-fg-mute">A conta nasce como {v.contaSugerida}.</span> : null}
+          {administrador ? (
+            <span className="text-xs text-fg-mute">A conta nasce como Administrador.</span>
+          ) : v.contaSugerida ? (
+            <span className="text-xs text-fg-mute">A conta nasce como {v.contaSugerida}.</span>
+          ) : null}
           {v.ator.papel === "ADMIN" ? (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={administrador} disabled={pendente} onChange={(e) => setAdministrador(e.currentTarget.checked)} />

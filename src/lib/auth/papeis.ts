@@ -8,7 +8,7 @@ import type { Papel } from "@prisma/client";
  */
 const NIVEL: Record<Papel, number> = { VISUALIZADOR: -1, VENDEDOR: 0, PROJETOS: 0, GESTOR: 1, ADMIN: 2 };
 
-/** Rótulo de tela de cada papel (tabela de usuários, perfil, topbar). */
+/** Rótulo de tela de cada papel (ficha do membro, perfil, topbar). */
 export const ROTULO_PAPEL: Record<Papel, string> = {
   ADMIN: "Admin",
   GESTOR: "Gestor",

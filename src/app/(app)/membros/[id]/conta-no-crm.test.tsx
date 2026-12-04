@@ -26,7 +26,6 @@ function conta(p: Partial<Conta> & { papel: Papel }): Conta {
   return {
     id: "v",
     nome: "Vera",
-    email: "vera@ij.test",
     area: null,
     cargos: [],
     telefoneWhatsapp: "+5511999998888",
@@ -47,6 +46,7 @@ function gestao(p: Partial<Gestao> & { ator: Gestao["ator"] }): Gestao {
     sugestao: "Membro de Vendas",
     difere: false,
     contaSugerida: "Membro de Vendas",
+    entraEm: null,
     desligado: null,
     ...p,
   };
@@ -121,9 +121,15 @@ describe("Conta no CRM: botões por situação (mesmas réguas da antiga tabela 
     expect(f1.get("adminNoForm")).toBe("1");
     expect(f1.get("administrador")).toBe("1");
     expect(f1.get("usuarioId")).toBe("v");
+    expect(f1.has("nome")).toBe(false); // o nome vem do servidor: props velhas não reescrevem conta nem ficha
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar: Administrador · Vendas" }));
     await waitFor(() => expect(acoes.editarUsuarioAction).toHaveBeenCalledTimes(2));
     expect((acoes.editarUsuarioAction.mock.calls[1][1] as FormData).get("confirmarConta")).toBe("Administrador · Vendas");
+  });
+
+  it("mostra onde a conta entra ao lado da descrição", () => {
+    render(<ContaNoCrm visao={gestao({ ator: GESTOR, entraEm: "Projetos", conta: conta({ papel: "PROJETOS", area: "PROJETOS" }) })} />);
+    expect(screen.getByText(/Hoje no CRM: .* · entra em Projetos · WhatsApp:/)).toBeInTheDocument();
   });
 
   it("difere do organograma: aviso e Aplicar", async () => {
@@ -148,6 +154,16 @@ describe("Conta no CRM: sem conta", () => {
     expect(await screen.findByDisplayValue("https://crm/convite/y")).toBeInTheDocument();
   });
 
+  it("a linha 'A conta nasce como' acompanha a caixinha de Administrador", () => {
+    render(<ContaNoCrm visao={gestao({ ator: ADMIN })} />);
+    expect(screen.getByText("A conta nasce como Membro de Vendas.")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Já criar como Administrador"));
+    expect(screen.getByText("A conta nasce como Administrador.")).toBeInTheDocument();
+    expect(screen.queryByText(/Membro de Vendas\./)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Já criar como Administrador"));
+    expect(screen.getByText("A conta nasce como Membro de Vendas.")).toBeInTheDocument();
+  });
+
   it("com e-mail, gestor: Criar conta, sem a caixinha de Administrador", () => {
     render(<ContaNoCrm visao={gestao({ ator: GESTOR })} />);
     expect(screen.getByRole("button", { name: "Criar conta e enviar convite" })).toBeInTheDocument();
@@ -168,10 +184,49 @@ describe("Conta no CRM: sem conta", () => {
 });
 
 describe("Conta no CRM: resumo (quem não é da gestão)", () => {
-  it("nenhum botão e nada de WhatsApp", () => {
-    const { container } = render(<ContaNoCrm visao={{ nivel: "resumo", temConta: true, convitePendente: true, contaAtiva: true, sugestao: "Membro de Vendas", temEmail: true }} />);
+  const resumo = (p: Partial<Extract<VisaoConta, { nivel: "resumo" }>> = {}): VisaoConta => ({
+    nivel: "resumo",
+    temConta: true,
+    convitePendente: false,
+    contaAtiva: true,
+    sugestao: "Membro de Vendas",
+    temEmail: true,
+    contaAtual: "Membro de Vendas",
+    difere: false,
+    desligado: null,
+    ...p,
+  });
+
+  it("nenhum botão e nada de WhatsApp, e-mail, senha ou link", () => {
+    const { container } = render(<ContaNoCrm visao={resumo({ convitePendente: true, difere: true, desligado: { cards: 1, tarefas: 1 } })} />);
     expect(screen.queryAllByRole("button")).toHaveLength(0);
-    expect(container.textContent).not.toMatch(/whatsapp/i);
+    expect(container.textContent).not.toMatch(/whatsapp|e-mail|senha|link/i);
     expect(screen.getByText(/convite pendente/)).toBeInTheDocument();
+  });
+
+  it("mostra a conta de hoje", () => {
+    render(<ContaNoCrm visao={resumo({ contaAtual: "Gestor de Projetos · Diretor" })} />);
+    expect(screen.getByText("Hoje no CRM: Gestor de Projetos · Diretor")).toBeInTheDocument();
+    expect(screen.queryByText("difere do organograma")).toBeNull();
+    expect(screen.queryByText(/Desligado com conta ativa/)).toBeNull();
+  });
+
+  it("sem conta: não mostra 'Hoje no CRM'", () => {
+    render(<ContaNoCrm visao={resumo({ temConta: false, contaAtiva: false, contaAtual: null })} />);
+    expect(screen.queryByText(/Hoje no CRM/)).toBeNull();
+  });
+
+  it("difere do organograma: aviso e a nota de que a gestão aplica", () => {
+    render(<ContaNoCrm visao={resumo({ difere: true })} />);
+    expect(screen.getByText("difere do organograma")).toBeInTheDocument();
+    expect(screen.getByText("Quem é da gestão aplica na conta.")).toBeInTheDocument();
+  });
+
+  it("desligado com conta ativa: aviso com as contagens e a gestão desativa; conta desativada não avisa", () => {
+    const { rerender } = render(<ContaNoCrm visao={resumo({ desligado: { cards: 2, tarefas: 3 } })} />);
+    expect(screen.getByText(/Desligado com conta ativa: responsável por 2 card\(s\) e 3 tarefa\(s\) abertas\..*gestão.*desativa a conta\./)).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    rerender(<ContaNoCrm visao={resumo({ desligado: { cards: 2, tarefas: 3 }, contaAtiva: false })} />);
+    expect(screen.queryByText(/Desligado com conta ativa/)).toBeNull();
   });
 });

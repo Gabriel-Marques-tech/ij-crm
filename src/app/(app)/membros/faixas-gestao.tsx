@@ -4,6 +4,12 @@ import { CriaFicha } from "./cria-ficha";
 export type PedidoSenha = { membroId: string | null; nome: string; email: string; pedidoEm: string; soAdmin: boolean };
 export type ContaSemFicha = { usuarioId: string; nome: string; email: string };
 
+/** Só conta ATIVA entra na faixa: criar ficha para conta desativada não faz sentido (ela não entra no CRM). */
+export function contasSemFicha(contas: { id: string; nome: string; email: string; ativo: boolean }[], membros: { usuarioId: string | null }[]): ContaSemFicha[] {
+  const comFicha = new Set(membros.flatMap((m) => (m.usuarioId ? [m.usuarioId] : [])));
+  return contas.filter((c) => c.ativo && !comFicha.has(c.id)).map((c) => ({ usuarioId: c.id, nome: c.nome, email: c.email }));
+}
+
 const fmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Sao_Paulo" });
 const quando = (iso: string) => fmt.format(new Date(iso)).replace(", ", " ");
 

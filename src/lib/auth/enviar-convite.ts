@@ -1,6 +1,6 @@
 /**
- * Manda o email de convite. Um lugar só para todo caminho que cria ou reemite convite (Gestão →
- * Usuários, Membros, ponte do G&G), sempre DEPOIS de a conta estar gravada: o email não desfaz
+ * Manda o email de convite. Um lugar só para todo caminho que cria ou reemite convite (ficha do
+ * membro, cadastro de pessoa, ponte do G&G), sempre DEPOIS de a conta estar gravada: o email não desfaz
  * cadastro. Nunca lança e nunca loga o token/link.
  */
 import { montarEmailConvite } from "@/lib/email/convite";

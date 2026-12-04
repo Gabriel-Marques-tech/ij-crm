@@ -6,7 +6,7 @@ vi.mock("./_conta/actions", () => acao);
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-const { FaixasGestao } = await import("./faixas-gestao");
+const { FaixasGestao, contasSemFicha } = await import("./faixas-gestao");
 
 afterEach(() => {
   cleanup();
@@ -51,5 +51,16 @@ describe("FaixasGestao", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criar ficha" }));
     expect(await screen.findByText("Esta conta já tem ficha.")).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("contasSemFicha", () => {
+  it("lista só contas ativas sem ficha", () => {
+    const contas = [
+      { id: "a", nome: "Ativa sem ficha", email: "a@ij.test", ativo: true },
+      { id: "b", nome: "Desativada sem ficha", email: "b@ij.test", ativo: false },
+      { id: "c", nome: "Ativa com ficha", email: "c@ij.test", ativo: true },
+    ];
+    expect(contasSemFicha(contas, [{ usuarioId: "c" }, { usuarioId: null }])).toEqual([{ usuarioId: "a", nome: "Ativa sem ficha", email: "a@ij.test" }]);
   });
 });

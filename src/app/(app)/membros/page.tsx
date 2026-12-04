@@ -15,7 +15,7 @@ import { carregarBase, ehEditorGG } from "@/lib/gg/organizacao";
 import { AcoesMembros } from "./acoes-membros";
 import { emailConfigurado } from "@/lib/email/enviar";
 import { CadastrarPessoa } from "./cadastrar-pessoa";
-import { FaixasGestao } from "./faixas-gestao";
+import { contasSemFicha, FaixasGestao } from "./faixas-gestao";
 import { ListaMembros } from "./lista";
 import { Organograma } from "./organograma";
 
@@ -95,8 +95,7 @@ function faixasDaGestao(papelAtor: Papel, membros: { id: string; usuarioId: stri
   const pedidos = contas
     .filter((c) => c.ativo && c.redefinicaoPedidaEm)
     .map((c) => ({ membroId: fichaDe.get(c.id) ?? null, nome: c.nome, email: c.email, pedidoEm: c.redefinicaoPedidaEm!.toISOString(), soAdmin: !podeGerarRedefinicao(papelAtor, c.papel) }));
-  const semFicha = contas.filter((c) => !fichaDe.has(c.id)).map((c) => ({ usuarioId: c.id, nome: c.nome, email: c.email }));
-  return { pedidos, semFicha };
+  return { pedidos, semFicha: contasSemFicha(contas, membros) };
 }
 
 const ROTULO_VISAO: Record<Visao, string> = { organograma: "Organograma", lista: "Lista" };
