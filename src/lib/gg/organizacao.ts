@@ -8,7 +8,7 @@
  * Quem lê: todo usuário ativo do CRM (decisão §3.1). Mudar a conta do CRM (convidar,
  * aplicar papel) segue as regras de Gestão (`auth/usuarios`): só gestor/admin.
  *
- * Cadastro único (GAB-105): Gestão → Usuários cria a conta, o membro e a ocupação numa
+ * Cadastro único (GAB-105): Membros cria a conta, o membro e a ocupação numa
  * transação só (`auth/cadastro`), pelas variantes `*Tx` daqui, que NÃO conferem `ehEditorGG`.
  * Regra: gestor e admin atribuem e encerram posição pela Gestão (com a régua de
  * `podeAtribuirPapel` sobre a conta da pessoa), e só por lá; quem chama as `*Tx` é quem

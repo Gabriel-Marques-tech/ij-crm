@@ -50,7 +50,7 @@ export type Homonimo = { id: string; nome: string };
  */
 export type EstadoConvite =
   // `emailEnviado`: o convite saiu por email? Ausente = email desligado (a tela mostra só o link, como antes).
-  | { erro?: string; link?: string; expiraEm?: string; email?: string; emailEnviado?: boolean; homonimos?: Homonimo[]; fichaLigada?: FichaLigada; confirmarConta?: ContaAConfirmar; conta?: string }
+  | { erro?: string; link?: string; expiraEm?: string; email?: string; emailEnviado?: boolean; homonimos?: Homonimo[]; fichaLigada?: FichaLigada; confirmarConta?: ContaAConfirmar; conta?: string; membroId?: string }
   | undefined;
 
 function falha(r: FalhaCadastro): { erro: string; homonimos?: Homonimo[]; confirmarConta?: ContaAConfirmar } {
@@ -129,6 +129,7 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
       email,
       ...(enviado !== null ? { emailEnviado: enviado } : {}),
       conta: descreverConta(r.conta),
+      membroId: r.membroId,
       ...(r.fichaLigada ? { fichaLigada: r.fichaLigada } : {}),
     };
   });
@@ -165,6 +166,7 @@ export async function criarContaDoMembroAction(membroId: string, opcoes: { admin
       email,
       ...(enviado !== null ? { emailEnviado: enviado } : {}),
       conta: descreverConta(r.conta),
+      membroId: m.id,
     };
   });
 }

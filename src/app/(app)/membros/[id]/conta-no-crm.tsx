@@ -162,7 +162,7 @@ function BlocoGestao({ v }: { v: Gestao }) {
   );
 }
 
-/** Mesmas réguas da antiga tabela de Gestão → Usuários; o servidor confere tudo de novo. */
+/** Mesmas réguas da antiga tabela de usuários (hoje a ficha em Membros); o servidor confere tudo de novo. */
 function ControlesDaConta({ conta, ator }: { conta: ContaGestaoTela; ator: Gestao["ator"] }) {
   const router = useRouter();
   const [pendente, startTransition] = useTransition();

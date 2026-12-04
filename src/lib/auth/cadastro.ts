@@ -1,5 +1,5 @@
 /**
- * Cadastro único (GAB-105): Gestão → Usuários cadastra a pessoa num lugar só. Numa transação:
+ * Cadastro único (GAB-105): Membros cadastra a pessoa num lugar só. Numa transação:
  * a conta do CRM (`criarConvite`), o membro do G&G (o mesmo e-mail ligado, o homônimo sem e-mail
  * confirmado na tela, ou um novo; sempre, mesmo sem posição) e, quando há posição escolhida, a
  * ocupação (início hoje, principal). Qualquer recusa no meio desfaz tudo.

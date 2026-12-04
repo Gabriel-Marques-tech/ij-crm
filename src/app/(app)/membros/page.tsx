@@ -8,6 +8,7 @@ import { exigirUsuario } from "@/lib/auth/atual";
 import { opcoesDePosicao } from "@/lib/auth/cadastro";
 import { googleConfigurado } from "@/lib/auth/google";
 import { podeGerarRedefinicao, temPapelMinimo } from "@/lib/auth/papeis";
+import type { ContaGestao } from "@/lib/auth/situacao-conta";
 import { contasPorId } from "@/lib/auth/usuarios";
 import { hrefMembros, lerVisao, podeCadastrarPessoa, type Visao } from "@/lib/gg/membros";
 import { carregarBase, ehEditorGG } from "@/lib/gg/organizacao";
@@ -41,7 +42,8 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
   // Só uma posição ativa abre o cadastro; qualquer outro valor é ignorado.
   const cadastrar = cadastra ? (base.posicoes.find((p) => p.id === um(sp.cadastrar))?.id ?? null) : null;
   // Faixas da gestão: os dados de conta só são lidos para gestor/admin.
-  const faixas = gestao ? await faixasDaGestao(ator.papel, base.membros) : null;
+  const contas = gestao ? await contasPorId() : null;
+  const faixas = contas ? faixasDaGestao(ator.papel, base.membros, contas) : null;
   const params = Object.fromEntries(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" && k !== "visao" && k !== "cadastrar" ? [[k, v]] : [])));
 
   return (
@@ -80,15 +82,15 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
       {visao === "lista" ? (
         <ListaMembros ator={ator} base={base} editor={editor} filtros={{ q: um(sp.q), area: um(sp.area), cargo: um(sp.cargo), status: um(sp.status), conta: um(sp.conta) }} />
       ) : (
-        <Organograma base={base} editor={editor} cadastra={cadastra} fechado={um(sp.fechado)} />
+        <Organograma base={base} editor={editor} cadastra={cadastra} fechado={um(sp.fechado)} contas={contas ?? undefined} />
       )}
     </div>
   );
 }
 
 /** Pedidos de nova senha (contas ativas) e contas sem ficha. Só para gestor/admin. */
-async function faixasDaGestao(papelAtor: Papel, membros: { id: string; usuarioId: string | null }[]) {
-  const contas = [...(await contasPorId()).values()];
+function faixasDaGestao(papelAtor: Papel, membros: { id: string; usuarioId: string | null }[], porId: Map<string, ContaGestao>) {
+  const contas = [...porId.values()];
   const fichaDe = new Map(membros.flatMap((m) => (m.usuarioId ? [[m.usuarioId, m.id] as const] : [])));
   const pedidos = contas
     .filter((c) => c.ativo && c.redefinicaoPedidaEm)

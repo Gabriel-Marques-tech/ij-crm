@@ -335,4 +335,32 @@ describe("cadastro: convite por email", () => {
     await salvar({ link: "https://crm/convite/abc", expiraEm: new Date().toISOString(), email: "ana@ij.test" }, false, false);
     expect(await screen.findByDisplayValue("https://crm/convite/abc")).toBeTruthy();
   });
+  it("Abrir ficha: link para a ficha nas três telas de sucesso, só com membroId", async () => {
+    const ok = { link: "https://crm/convite/abc", expiraEm: new Date().toISOString(), email: "ana@ij.test", membroId: "m_ana" };
+    const href = () => screen.getByRole("link", { name: "Abrir ficha" }).getAttribute("href");
+
+    let r = await salvar({ ...ok, emailEnviado: true });
+    await screen.findByText(/Convite enviado para/);
+    expect(href()).toBe("/membros/m_ana");
+    r.unmount();
+
+    r = await salvar({ ...ok, emailEnviado: false });
+    await screen.findByRole("alert");
+    expect(href()).toBe("/membros/m_ana");
+    r.unmount();
+
+    r = await salvar({ ...ok }, false, true);
+    await screen.findByText(/já pode entrar no CRM/);
+    expect(href()).toBe("/membros/m_ana");
+    r.unmount();
+
+    r = await salvar({ ...ok }, false, false);
+    await screen.findByDisplayValue("https://crm/convite/abc");
+    expect(href()).toBe("/membros/m_ana");
+    r.unmount();
+
+    await salvar({ link: ok.link, expiraEm: ok.expiraEm, email: ok.email, emailEnviado: true });
+    await screen.findByText(/Convite enviado para/);
+    expect(screen.queryByRole("link", { name: "Abrir ficha" })).toBeNull();
+  });
 });

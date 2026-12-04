@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowUpRight, UserPlus } from "lucide-react";
 import { cn } from "cn";
+import { atencaoDaConta, type ContaGestao } from "@/lib/auth/situacao-conta";
 import { Avatar } from "@/components/avatar";
 import { MenuOcupacao } from "@/components/gg/acoes-ocupacao";
 import { Chip, Painel } from "@/components/gg/ui";
@@ -18,6 +19,8 @@ type Contexto = {
   cadastra: boolean;
   opcoesPosicao: { id: string; nome: string }[];
   opcoesMembro: { id: string; nome: string }[];
+  /** Contas por id de usuário; só gestor/admin recebe. Sem isto, nenhuma marca de conta. */
+  contas?: Map<string, ContaGestao>;
 };
 
 /**
@@ -29,9 +32,10 @@ type Contexto = {
  * diretorias abaixo das duas (`cupula`, só exibição: a hierarquia guardada não muda).
  * Uma visão só, a IJ inteira (o recorte "só Gente & Gestão" saiu: link antigo com `?escopo=gg` mostra
  * tudo). `?fechado=` guarda os galhos recolhidos. HTML/CSS (`.org-tree`), sem biblioteca de grafo; a
- * árvore rola dentro do quadro, nunca a página.
+ * árvore rola dentro do quadro, nunca a página. Gestor/admin recebe `contas` e vê, ao lado do nome, a
+ * marca de quem precisa de atenção (admin, sem conta, convite pendente, conta desativada).
  */
-export function Organograma({ base, editor, cadastra, fechado }: { base: BaseOrg; editor: boolean; cadastra: boolean; fechado?: string }) {
+export function Organograma({ base, editor, cadastra, fechado, contas }: { base: BaseOrg; editor: boolean; cadastra: boolean; fechado?: string; contas?: Map<string, ContaGestao> }) {
   const posicoes = base.posicoes;
   const raizes = posicoes.filter((p) => !p.liderancaId || !posicoes.some((x) => x.id === p.liderancaId));
   // O ramo de G&G (o maior) começa recolhido.
@@ -46,6 +50,7 @@ export function Organograma({ base, editor, cadastra, fechado }: { base: BaseOrg
     fechados,
     editor,
     cadastra,
+    contas,
     opcoesPosicao: base.posicoes.map((p) => ({ id: p.id, nome: p.nome })),
     opcoesMembro: base.membros.filter((m) => m.status !== "INATIVO").map((m) => ({ id: m.id, nome: m.nome })),
   };
@@ -183,6 +188,7 @@ function Cartao({ p, ctx, temFilhos, alternar }: { p: PosicaoB; ctx: Contexto; t
             <Link key={o.id} href={`${HREF_MEMBROS}/${m.id}`} className={cn("group flex items-center gap-2 border-t border-primary/20 text-[13.5px]", i === 0 ? "mt-3 pt-2.5" : "mt-2 pt-2")}>
               <Avatar nome={m.nome} usuarioId={m.usuarioId ?? m.id} fotoEm={null} className="size-6 text-[9px]" />
               <span className="min-w-0 flex-1 truncate group-hover:underline">{m.nome}</span>
+              {ctx.contas ? <MarcaConta conta={m.usuarioId ? (ctx.contas.get(m.usuarioId) ?? null) : null} /> : null}
               {m.status !== "ATIVO" ? <Chip tom="aviso">{ROTULO_STATUS_MEMBRO[m.status]}</Chip> : null}
               <ArrowUpRight className="size-3.5 shrink-0 text-fg-faint group-hover:text-foreground" />
             </Link>
@@ -210,6 +216,14 @@ function Cartao({ p, ctx, temFilhos, alternar }: { p: PosicaoB; ctx: Contexto; t
       ) : null}
     </article>
   );
+}
+
+const ROTULO_MARCA = { admin: "admin", sem: "sem conta", pendente: "convite pendente", desativada: "conta desativada" } as const;
+
+function MarcaConta({ conta }: { conta: ContaGestao | null }) {
+  const marca = atencaoDaConta(conta);
+  if (!marca) return null;
+  return <Chip tom={marca === "admin" ? "neutro" : "aviso"}>{ROTULO_MARCA[marca]}</Chip>;
 }
 
 /** Alterna o galho de `ids` (um nó, ou a linha da cúpula pela raiz `ids[0]`): recolhido → tira todos; aberto → recolhe pela raiz. */

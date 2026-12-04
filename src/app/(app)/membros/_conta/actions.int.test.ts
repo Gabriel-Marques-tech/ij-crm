@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Server actions da Gestão → Usuários com FormData de verdade (inclusive forjado). GAB-107: papel,
+ * Server actions de conta em Membros com FormData de verdade (inclusive forjado). GAB-107: papel,
  * lado e área de entrada nunca vêm de form; só nome, telefone e, do admin, "Administrador".
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
