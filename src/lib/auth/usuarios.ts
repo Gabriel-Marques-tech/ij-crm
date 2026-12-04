@@ -281,37 +281,53 @@ export async function atualizarUsuario(
   return { ok: true };
 }
 
+const SELECT_CONTA_GESTAO = {
+  id: true,
+  nome: true,
+  email: true,
+  papel: true,
+  area: true,
+  cargos: true,
+  areaEntrada: true,
+  telefoneWhatsapp: true,
+  ativo: true,
+  senhaHash: true,
+  googleSub: true,
+  conviteExpiraEm: true,
+  criadoEm: true,
+  redefinicaoPedidaEm: true,
+  redefinicaoExpiraEm: true,
+  foto: { select: { atualizadoEm: true } },
+} satisfies Prisma.UsuarioSelect;
+
+function paraContaGestao({ senhaHash, googleSub, foto, ...u }: Prisma.UsuarioGetPayload<{ select: typeof SELECT_CONTA_GESTAO }>) {
+  return {
+    ...u,
+    // Quem já entrou com Google não tem convite pendente, mesmo sem senha.
+    convitePendente: senhaHash === null && googleSub === null,
+    entraComGoogle: googleSub !== null,
+    // Sem senha (convite pendente ou só Google): a gestão pode gerar o link para definir senha.
+    semSenha: senhaHash === null,
+    redefinicaoLinkAtivo: u.redefinicaoExpiraEm !== null && u.redefinicaoExpiraEm.getTime() > Date.now(),
+    fotoEm: foto?.atualizadoEm.getTime() ?? null,
+  };
+}
+
 export async function listarUsuarios() {
-  return db.usuario.findMany({
+  const lista = await db.usuario.findMany({
     orderBy: [{ ativo: "desc" }, { nome: "asc" }],
-    select: {
-      id: true,
-      nome: true,
-      email: true,
-      papel: true,
-      area: true,
-      cargos: true,
-      areaEntrada: true,
-      telefoneWhatsapp: true,
-      ativo: true,
-      senhaHash: true,
-      googleSub: true,
-      conviteExpiraEm: true,
-      criadoEm: true,
-      redefinicaoPedidaEm: true,
-      redefinicaoExpiraEm: true,
-      foto: { select: { atualizadoEm: true } },
-    },
-  }).then((lista) =>
-    lista.map(({ senhaHash, googleSub, foto, ...u }) => ({
-      ...u,
-      // Quem já entrou com Google não tem convite pendente, mesmo sem senha.
-      convitePendente: senhaHash === null && googleSub === null,
-      entraComGoogle: googleSub !== null,
-      // Sem senha (convite pendente ou só Google): a gestão pode gerar o link para definir senha.
-      semSenha: senhaHash === null,
-      redefinicaoLinkAtivo: u.redefinicaoExpiraEm !== null && u.redefinicaoExpiraEm.getTime() > Date.now(),
-      fotoEm: foto?.atualizadoEm.getTime() ?? null,
-    })),
-  );
+    select: SELECT_CONTA_GESTAO,
+  });
+  return lista.map(paraContaGestao);
+}
+
+/** A conta de um usuário no mesmo formato da gestão (ficha do membro); null se não existe. */
+export async function contaParaGestao(usuarioId: string) {
+  const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: SELECT_CONTA_GESTAO });
+  return u ? paraContaGestao(u) : null;
+}
+
+/** Todas as contas por id, numa consulta só (lista de membros e organograma). */
+export async function contasPorId() {
+  return new Map((await listarUsuarios()).map((c) => [c.id, c]));
 }
