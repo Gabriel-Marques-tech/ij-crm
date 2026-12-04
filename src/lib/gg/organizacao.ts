@@ -254,14 +254,21 @@ export async function editarMembro(id: string, d: DadosMembro, ator: AtorGG): Pr
   try {
     await exigirEditor(ator);
     const { nome, email } = validarMembro(d);
+    let contaDoNome: string | null = null;
     await db.$transaction(async (tx) => {
       const atual = await tx.membro.findUnique({ where: { id } });
       if (!atual) throw new Recusa("NAO_ENCONTRADO");
       const usuarioId = atual.usuarioId ?? (await contaPorEmail(tx, email));
       await tx.membro.update({ where: { id }, data: { nome, email, status: d.status, usuarioId } });
+      // Um nome só: a conta ligada leva o nome novo (só o nome, qualquer que seja o papel dela).
+      if (usuarioId && atual.nome !== nome) {
+        await tx.usuario.update({ where: { id: usuarioId }, data: { nome } });
+        contaDoNome = usuarioId;
+      }
       const mudou = [atual.nome !== nome && "nome", atual.email !== email && "e-mail", atual.status !== d.status && "status"].filter(Boolean);
       if (mudou.length) await historico(tx, id, `Dados alterados: ${mudou.join(", ")}`, ator);
     });
+    if (contaDoNome) console.info(`[auditoria] usuario.nome_pela_ficha usuario=${contaDoNome} por=${ator.id}`);
     return { ok: true };
   } catch (e) {
     return traduzir(e);

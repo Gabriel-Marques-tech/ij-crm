@@ -253,6 +253,8 @@ export async function atualizarUsuario(
         },
       });
       if (r.count === 0) throw new ErroConcorrencia();
+      // Um nome só: o membro ligado à conta leva o mesmo nome.
+      if (dados.nome !== undefined) await tx.membro.updateMany({ where: { usuarioId }, data: { nome: dados.nome.trim() } });
       if (tiraAdmin) await garantirAdminAtivoTx(tx);
       // GAB-87: quem não pode mais segurar a caneta (desativado, mudou de lado, perdeu escrita) a solta.
       if (dados.ativo === false || ladoMudou || (dados.papel !== undefined && dados.papel !== alvo.papel)) await liberarCanetasDe(tx, usuarioId, por.id);

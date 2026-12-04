@@ -22,7 +22,7 @@ async function gestor() {
 }
 
 beforeEach(async () => {
-  await limparBanco(["sessao", "usuario_foto", "usuario"]);
+  await limparBanco(["sessao", "usuario_foto", "historico_org", "ocupacao", "vinculo_ij", "membro", "usuario"]);
 });
 
 describe("criarConvite", () => {
@@ -174,6 +174,19 @@ describe("sessão", () => {
 
   it("sessão desconhecida não resolve", async () => {
     expect(await obterUsuarioDaSessao("b".repeat(64))).toBeNull();
+  });
+});
+
+describe("atualizarUsuario: nome único com o membro ligado", () => {
+  it("nome novo grava também membro.nome; só telefone não mexe no nome do membro", async () => {
+    const g = await gestor();
+    const v = await db.usuario.create({ data: { nome: "V", email: "v@ij.test", papel: "VENDEDOR" } });
+    const m = await db.membro.create({ data: { nome: "Nome da Ficha", email: "v@ij.test", usuarioId: v.id } });
+    expect(await atualizarUsuario(v.id, { telefone: "11 98888-7777" }, g)).toEqual({ ok: true });
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m.id } })).nome).toBe("Nome da Ficha");
+    expect(await atualizarUsuario(v.id, { nome: "  V Novo " }, g)).toEqual({ ok: true });
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m.id } })).nome).toBe("V Novo");
+    expect((await db.usuario.findUniqueOrThrow({ where: { id: v.id } })).nome).toBe("V Novo");
   });
 });
 
