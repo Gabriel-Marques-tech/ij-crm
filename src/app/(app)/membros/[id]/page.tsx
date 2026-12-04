@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { MenuOcupacao } from "@/components/gg/acoes-ocupacao";
 import { Chip, Painel, diaBR } from "@/components/gg/ui";
 import { temPapelMinimo } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/atual";
 import { ROTULO_AREA } from "@/lib/auth/areas";
 import { etiquetasDaConta } from "@/lib/auth/situacao-conta";
+import { ocupacoesPorConta, opcoesDePosicao } from "@/lib/auth/cadastro";
 import { contaParaGestao } from "@/lib/auth/usuarios";
 import { db } from "@/lib/db";
 import { contaDaDerivacao, contaDifere, descreverConta, LIMITE_DEMANDA, type Derivado, ROTULO_CATEGORIA, ROTULO_FUNCAO, ROTULO_STATUS_MEMBRO, semestreDe, vigente } from "@/lib/gg/modelo";
@@ -17,6 +17,7 @@ import { listarAusencias, saldoDemandas } from "@/lib/gg/rotina";
 import { diaEmFuso } from "@/lib/projetos/aging";
 import { projetosDe } from "@/lib/projetos/equipe";
 import { EditarMembro, PeriodoIj } from "./acoes-ficha";
+import { PosicoesAtuais, podePosicoesDaConta } from "./posicoes-atuais";
 import { ContaNoCrm, type VisaoConta } from "./conta-no-crm";
 
 export const metadata = { title: "Ficha do membro" };
@@ -80,6 +81,8 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   const rotuloPos = (pid: string) => rotuloDaPosicao(base, pid);
   const semestre = semestreDe(base.hoje);
   const { sugestao, contaSugerida } = sugestaoDe(d);
+  const podeNaConta = podePosicoesDaConta(ator, contaGestao);
+  const opcoes = podeNaConta ? opcoesDePosicao(base) : { areas: [], temAreaGG: false };
   const visaoConta: VisaoConta = gestao
     ? {
         nivel: "gestao",
@@ -129,25 +132,18 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Painel titulo="Posições atuais" contagem={atuais.length}>
-          <ul className="divide-y divide-border/60">
-            {atuais.map((o) => (
-              <li key={o.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                <span className="min-w-0 flex-1">
-                  {nomePos(o.posicaoId)} {o.principal ? <Chip tom="gg">principal</Chip> : null}
-                  <span className="block text-xs text-fg-faint">{rotuloPos(o.posicaoId)}</span>
-                </span>
-                <span className="font-mono text-xs text-fg-soft">
-                  {o.inicio ? diaBR(o.inicio) : "início ?"} → hoje
-                </span>
-                {editor ? <MenuOcupacao posicao={{ id: o.posicaoId, nome: nomePos(o.posicaoId) }} ocupantes={[{ ocupacaoId: o.id, nome: m.nome, principal: o.principal }]} posicoes={base.posicoes.map((p) => ({ id: p.id, nome: p.nome }))} hoje={base.hoje} /> : null}
-              </li>
-            ))}
-            {!atuais.length ? (
-              <li className="px-4 py-3 text-sm text-fg-faint">
-                Sem posição atual. {editor ? <Link href={`${HREF_MEMBROS}?visao=organograma`} className="underline">Atribuir no organograma</Link> : null}
-              </li>
-            ) : null}
-          </ul>
+          <PosicoesAtuais
+            linhas={atuais.map((o) => ({ ocupacaoId: o.id, posicaoId: o.posicaoId, nome: nomePos(o.posicaoId), rotulo: rotuloPos(o.posicaoId), principal: o.principal, inicio: o.inicio ? diaBR(o.inicio) : "início ?" }))}
+            membroNome={m.nome}
+            posicoes={base.posicoes.map((p) => ({ id: p.id, nome: p.nome }))}
+            hoje={base.hoje}
+            editor={editor}
+            podeNaConta={podeNaConta}
+            contaId={contaGestao?.id ?? null}
+            ocupacoes={contaGestao ? (ocupacoesPorConta(base)[contaGestao.id] ?? []) : []}
+            areas={opcoes.areas}
+            temAreaGG={opcoes.temAreaGG}
+          />
         </Painel>
 
         <Painel titulo="Projetos (equipe)" contagem={projetos.length}>

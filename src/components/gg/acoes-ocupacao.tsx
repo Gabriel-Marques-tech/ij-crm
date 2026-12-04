@@ -21,7 +21,7 @@ type Modal =
  * Menu ⋯ de uma posição (organograma) ou de uma ocupação (ficha), como no automacao-GG:
  * ações da posição e de cada ocupante. Abre um diálogo por ação; cada uma explica o efeito.
  */
-export function MenuOcupacao({ posicao, ocupantes, posicoes, membros, hoje }: { posicao: Opcao; ocupantes: OcupanteMenu[]; posicoes: Opcao[]; membros?: Opcao[]; hoje: string }) {
+export function MenuOcupacao({ posicao, ocupantes, posicoes, membros, hoje, semEncerrar = false }: { posicao: Opcao; ocupantes: OcupanteMenu[]; posicoes: Opcao[]; membros?: Opcao[]; hoje: string; semEncerrar?: boolean }) {
   const [modal, setModal] = useState<Modal>(null);
   const detalhes = useRef<HTMLDetailsElement>(null);
   const { pendente, erro, setErro, rodar } = useAcao();
@@ -54,7 +54,7 @@ export function MenuOcupacao({ posicao, ocupantes, posicoes, membros, hoje }: { 
             <div key={o.ocupacaoId} className="mt-1 border-t border-border pt-1 first:mt-0 first:border-0 first:pt-0">
               {ocupantes.length > 1 || membros ? <p className="px-2.5 py-1.5 text-xs text-fg-faint">{o.nome}</p> : null}
               <Item onClick={() => abrir({ tipo: "trocar", ocupante: o, posicao })}>Trocar cargo</Item>
-              <Item onClick={() => abrir({ tipo: "encerrar", ocupante: o, posicao })}>Encerrar vínculo</Item>
+              {semEncerrar ? null : <Item onClick={() => abrir({ tipo: "encerrar", ocupante: o, posicao })}>Encerrar vínculo</Item>}
               {!o.principal ? <Item onClick={() => rodar(() => tornarPrincipalAction(o.ocupacaoId), "marcar como principal", () => detalhes.current?.removeAttribute("open"))}>Tornar posição principal</Item> : null}
               <Item perigo onClick={() => abrir({ tipo: "retirar", ocupante: o, posicao })}>
                 Retirar por erro
