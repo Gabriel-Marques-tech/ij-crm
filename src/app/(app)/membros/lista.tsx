@@ -5,6 +5,8 @@ import { CAMPO, Chip, Painel, Tabela, Tile, Tiles } from "@/components/gg/ui";
 import { db } from "@/lib/db";
 import { ROTULO_CARGO } from "@/lib/auth/areas";
 import { temPapelMinimo } from "@/lib/auth/papeis";
+import { casaFiltro, type ContaGestao, etiquetasDaConta, FILTROS_CONTA, lerFiltroConta, ROTULO_ETIQUETA, ROTULO_FILTRO } from "@/lib/auth/situacao-conta";
+import { contasPorId } from "@/lib/auth/usuarios";
 import { contaDifere, ROTULO_STATUS_MEMBRO, STATUS_MEMBRO } from "@/lib/gg/modelo";
 import { filtrarMembros, HREF_MEMBROS, type FiltrosMembros } from "@/lib/gg/membros";
 import { derivadoDe, postosDe, type BaseOrg } from "@/lib/gg/organizacao";
@@ -18,12 +20,21 @@ export const TOM_STATUS = { ATIVO: "ok", AFASTADO: "aviso", INATIVO: "perigo", N
  * (área e cargo) e status, e a busca não olha o e-mail.
  */
 export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id: string; papel: Papel }; base: BaseOrg; editor: boolean; filtros: FiltrosMembros }) {
-  const completo = editor || temPapelMinimo(ator.papel, "GESTOR");
-  const lista = filtrarMembros(base, filtros, { buscaEmail: completo });
+  const gestao = temPapelMinimo(ator.papel, "GESTOR");
+  const completo = editor || gestao;
+  // Situação da conta e o filtro `conta` são só da gestão: para os demais o parâmetro é ignorado.
+  const filtroConta = gestao ? lerFiltroConta(filtros.conta) : null;
+  const gestorContas = gestao ? await contasPorId() : null;
+  const contaDe = (m: { usuarioId: string | null }) => (m.usuarioId ? (gestorContas?.get(m.usuarioId) ?? null) : null);
+  const lista = filtrarMembros(base, filtros, { buscaEmail: completo }).filter((m) => !filtroConta || casaFiltro(contaDe(m), filtroConta));
   const [contas, carga] = completo
-    ? await Promise.all([db.usuario.findMany({ select: { id: true, papel: true, area: true, cargos: true } }), cargaPorPessoa(base.membros.flatMap((m) => (m.usuarioId ? [m.usuarioId] : [])))])
+    ? await Promise.all([
+        gestorContas ? Promise.resolve([...gestorContas.values()]) : db.usuario.findMany({ select: { id: true, papel: true, area: true, cargos: true } }),
+        cargaPorPessoa(base.membros.flatMap((m) => (m.usuarioId ? [m.usuarioId] : []))),
+      ])
     : [[], new Map()];
   const contaPorId = new Map(contas.map((c) => [c.id, c]));
+  const contagemConta = gestao ? Object.fromEntries(FILTROS_CONTA.map((f) => [f, base.membros.filter((m) => casaFiltro(contaDe(m), f)).length])) : null;
   const ativos = base.membros.filter((m) => m.status === "ATIVO");
   const semPosicao = ativos.filter((m) => !postosDe(base, m.id).length).length;
   const comConta = base.membros.filter((m) => m.usuarioId).length;
@@ -37,7 +48,7 @@ export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id
   const opcoesArea = base.areas
     .filter((a) => !a.superiorId)
     .flatMap((a) => [{ id: a.id, nome: a.nome }, ...base.areas.filter((f) => f.superiorId === a.id).map((f) => ({ id: f.id, nome: `— ${f.nome}` }))]);
-  const filtrando = !!(filtros.q || filtros.area || filtros.cargo || filtros.status);
+  const filtrando = !!(filtros.q || filtros.area || filtros.cargo || filtros.status || filtroConta);
 
   return (
     <>
@@ -48,7 +59,7 @@ export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id
         {completo ? <Tile rotulo="Conta difere do organograma" valor={difere} nota="ajuste na ficha" /> : null}
       </Tiles>
       <Painel>
-        <form className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_12rem_10rem_auto] lg:items-end" action={HREF_MEMBROS}>
+        <form className={`grid gap-3 p-4 sm:grid-cols-2 ${gestao ? "lg:grid-cols-[minmax(0,1fr)_12rem_12rem_10rem_12rem_auto]" : "lg:grid-cols-[minmax(0,1fr)_12rem_12rem_10rem_auto]"} lg:items-end`} action={HREF_MEMBROS}>
           <input type="hidden" name="visao" value="lista" />
           <label className="grid gap-1.5 text-xs text-fg-mute">
             {completo ? "Buscar nome ou e-mail" : "Buscar pelo nome"}
@@ -87,6 +98,19 @@ export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id
               ))}
             </select>
           </label>
+          {contagemConta ? (
+            <label className="grid gap-1.5 text-xs text-fg-mute">
+              Conta
+              <select name="conta" defaultValue={filtroConta ?? ""} className={CAMPO}>
+                <option value="">Todas</option>
+                {FILTROS_CONTA.map((f) => (
+                  <option key={f} value={f}>
+                    {ROTULO_FILTRO[f]} ({contagemConta[f]})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <div className="flex items-center gap-3">
             <button className="h-8 rounded-lg border border-border-strong px-3 text-sm hover:bg-surface-hover">Filtrar</button>
             {filtrando ? (
@@ -98,7 +122,7 @@ export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id
         </form>
       </Painel>
       <Painel titulo="Pessoas" contagem={lista.length}>
-        <Tabela colunas={completo ? ["Pessoa", "Área · cargo", "No CRM", "Carga", "Status"] : ["Pessoa", "Área · cargo", "Status"]} vazio={lista.length ? undefined : "Nenhum membro com esses filtros."}>
+        <Tabela colunas={completo ? ["Pessoa", "Área · cargo", gestao ? "Conta no CRM" : "No CRM", "Carga", "Status"] : ["Pessoa", "Área · cargo", "Status"]} vazio={lista.length ? undefined : "Nenhum membro com esses filtros."}>
           {lista.map((m) => {
             const ps = postosDe(base, m.id);
             const d = completo ? derivadoDe(base, m.id) : null;
@@ -138,7 +162,13 @@ export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id
                           {d.cargos.length ? ` · ${d.cargos.map((x) => ROTULO_CARGO[x]).join(", ")}` : ""}
                         </Chip>
                       ) : null}{" "}
-                      {m.usuarioId ? <Chip tom="ok">conta</Chip> : <span className="text-xs text-fg-faint">sem conta</span>}
+                      {gestao ? (
+                        <EtiquetasConta conta={contaDe(m)} />
+                      ) : m.usuarioId ? (
+                        <Chip tom="ok">conta</Chip>
+                      ) : (
+                        <span className="text-xs text-fg-faint">sem conta</span>
+                      )}
                     </td>
                     <td className="font-mono text-xs text-fg-mute">{c ? `${c.projetos} proj · ${c.tarefas} tarefas` : "—"}</td>
                   </>
@@ -152,5 +182,21 @@ export async function ListaMembros({ ator, base, editor, filtros }: { ator: { id
         </Tabela>
       </Painel>
     </>
+  );
+}
+
+const TOM_ETIQUETA = { ativa: "ok", desativada: "perigo", admin: "coral", pendente: "aviso", google: "neutro", senha_pedida: "aviso", senha_link: "neutro" } as const;
+
+/** Situação da conta do CRM na linha (gestão). Sem conta: texto discreto. */
+function EtiquetasConta({ conta }: { conta: ContaGestao | null }) {
+  if (!conta) return <span className="text-xs text-fg-faint">sem conta</span>;
+  return (
+    <span className="inline-flex flex-wrap gap-1 align-middle">
+      {etiquetasDaConta(conta).map((e) => (
+        <Chip key={e} tom={TOM_ETIQUETA[e]}>
+          {ROTULO_ETIQUETA[e]}
+        </Chip>
+      ))}
+    </span>
   );
 }

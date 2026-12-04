@@ -6,7 +6,7 @@ import { exigirPapel } from "@/lib/auth/atual";
 import { atualizarUsuario, reemitirConvite, type ErroUsuario } from "@/lib/auth/usuarios";
 import { adicionarPosicaoAoUsuario, cadastrarPessoa, definirAdministrador, encerrarOcupacaoDoUsuario, type ContaAConfirmar, type ErroCadastro, type FalhaCadastro, type FichaLigada } from "@/lib/auth/cadastro";
 import { contaDaDerivacao, descreverConta } from "@/lib/gg/modelo";
-import { carregarBase, derivadoDe, MENSAGEM_ERRO_ORG } from "@/lib/gg/organizacao";
+import { carregarBase, derivadoDe, MENSAGEM_ERRO_ORG, membroDaContaTx, Recusa } from "@/lib/gg/organizacao";
 import { MENSAGEM_REDEFINICAO, gerarLinkRedefinicao } from "@/lib/auth/redefinicao";
 import { linkConvite } from "@/lib/auth/link";
 import { enviarConvite } from "@/lib/auth/enviar-convite";
@@ -283,5 +283,28 @@ export async function encerrarOcupacaoUsuarioAction(usuarioId: string, ocupacaoI
     revalidatePath("/membros", "layout");
     revalidatePath("/gg", "layout");
     return { ok: true, conta: r.conta };
+  });
+}
+
+/**
+ * Conta do CRM sem ficha (criada fora da Gestão ou antes dos membros): cria a ficha ligada a ela, como
+ * pessoa nova (nunca liga a um homônimo). Só gestão. Não grava e-mail em log.
+ */
+export async function criarFichaDaContaAction(usuarioId: string): Promise<{ erro?: string; membroId?: string }> {
+  return comTratamentoForm("membros.conta.criarFichaDaConta", async (): Promise<{ erro?: string; membroId?: string }> => {
+    const ator = await exigirPapel("GESTOR");
+    if (!idSchema.safeParse(usuarioId).success) return { erro: "Conta não encontrada." };
+    const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { id: true, nome: true, email: true, membro: { select: { id: true } } } });
+    if (!u) return { erro: "Conta não encontrada." };
+    if (u.membro) return { erro: "Esta conta já tem ficha." };
+    try {
+      const m = await db.$transaction((tx) => membroDaContaTx(tx, { usuarioId: u.id, nome: u.nome, email: u.email }, { id: ator.id, nome: ator.nome ?? "", papel: ator.papel }, { criarNovo: true }));
+      revalidatePath("/membros", "layout");
+      revalidatePath("/gg", "layout");
+      return { membroId: m.id };
+    } catch (e) {
+      if (e instanceof Recusa) return { erro: e.detalhe ?? MENSAGEM_ERRO_ORG[e.erro] };
+      throw e;
+    }
   });
 }

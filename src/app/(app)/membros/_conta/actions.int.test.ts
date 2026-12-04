@@ -10,7 +10,7 @@ const { exigirPapel } = vi.hoisted(() => ({ exigirPapel: vi.fn() }));
 vi.mock("@/lib/auth/atual", () => ({ exigirPapel }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { adicionarPosicaoUsuarioAction, alternarAtivoAction, criarContaDoMembroAction, criarConviteAction, editarUsuarioAction, encerrarOcupacaoUsuarioAction } = await import("./actions");
+const { adicionarPosicaoUsuarioAction, alternarAtivoAction, criarContaDoMembroAction, criarConviteAction, criarFichaDaContaAction, editarUsuarioAction, encerrarOcupacaoUsuarioAction } = await import("./actions");
 const { redirect } = await import("next/navigation");
 
 const db = dbTeste();
@@ -324,5 +324,38 @@ describe("criarContaDoMembroAction: a conta nasce na ficha do membro", () => {
   it("membro inexistente: recusa sem quebrar", async () => {
     await ator("GESTOR");
     expect(await criarContaDoMembroAction("nao-existe", { administrador: false })).toEqual({ erro: "Membro não encontrado." });
+  });
+});
+
+describe("criarFichaDaContaAction: conta sem ficha ganha ficha ligada", () => {
+  beforeEach(async () => {
+    await limparBanco(["historico_org", "ocupacao", "vinculo_ij", "membro", "posicao", "cargo_org", "area_org"]);
+  });
+
+  async function como(papel: "GESTOR" | "ADMIN" | "VENDEDOR") {
+    const u = await db.usuario.create({ data: { nome: `Ator ${papel}`, email: `ator-${papel.toLowerCase()}@ij.test`, papel } });
+    exigirPapel.mockResolvedValue({ id: u.id, nome: u.nome, papel });
+    return u;
+  }
+
+  it("gestor cria a ficha ligada à conta; a segunda chamada recusa", async () => {
+    await como("GESTOR");
+    const c = await db.usuario.create({ data: { nome: "Sem Ficha", email: "sem@ij.test", papel: "VENDEDOR" } });
+    const r = await criarFichaDaContaAction(c.id);
+    expect(r.erro).toBeUndefined();
+    const m = await db.membro.findUniqueOrThrow({ where: { usuarioId: c.id } });
+    expect(r.membroId).toBe(m.id);
+    expect(m).toMatchObject({ nome: "Sem Ficha", email: "sem@ij.test", status: "ATIVO" });
+    expect(await criarFichaDaContaAction(c.id)).toEqual({ erro: "Esta conta já tem ficha." });
+    expect(await db.membro.count()).toBe(1);
+  });
+
+  it("conta inexistente: erro; vendedor é recusado e nada é criado", async () => {
+    await como("GESTOR");
+    expect(await criarFichaDaContaAction("nao-existe")).toEqual({ erro: "Conta não encontrada." });
+    const c = await db.usuario.create({ data: { nome: "Outra", email: "outra@ij.test", papel: "VENDEDOR" } });
+    exigirPapel.mockRejectedValue(new Error("sem permissão"));
+    await criarFichaDaContaAction(c.id).catch(() => undefined);
+    expect(await db.membro.count()).toBe(0);
   });
 });

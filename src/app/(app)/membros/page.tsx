@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
+import type { Papel } from "@prisma/client";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shell/page-header";
 import { exigirUsuario } from "@/lib/auth/atual";
 import { opcoesDePosicao } from "@/lib/auth/cadastro";
 import { googleConfigurado } from "@/lib/auth/google";
-import { temPapelMinimo } from "@/lib/auth/papeis";
+import { podeGerarRedefinicao, temPapelMinimo } from "@/lib/auth/papeis";
+import { contasPorId } from "@/lib/auth/usuarios";
 import { hrefMembros, lerVisao, podeCadastrarPessoa, type Visao } from "@/lib/gg/membros";
 import { carregarBase, ehEditorGG } from "@/lib/gg/organizacao";
 import { AcoesMembros } from "./acoes-membros";
 import { emailConfigurado } from "@/lib/email/enviar";
 import { CadastrarPessoa } from "./cadastrar-pessoa";
+import { FaixasGestao } from "./faixas-gestao";
 import { ListaMembros } from "./lista";
 import { Organograma } from "./organograma";
 
@@ -37,6 +40,8 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
   const posicoes = cadastra ? opcoesDePosicao(base) : null;
   // Só uma posição ativa abre o cadastro; qualquer outro valor é ignorado.
   const cadastrar = cadastra ? (base.posicoes.find((p) => p.id === um(sp.cadastrar))?.id ?? null) : null;
+  // Faixas da gestão: os dados de conta só são lidos para gestor/admin.
+  const faixas = gestao ? await faixasDaGestao(ator.papel, base.membros) : null;
   const params = Object.fromEntries(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" && k !== "visao" && k !== "cadastrar" ? [[k, v]] : [])));
 
   return (
@@ -44,7 +49,7 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
       <PageHeader
         eyebrow="inteli júnior · membros"
         title="Membros"
-        description="Toda pessoa da IJ, com ou sem conta no CRM, e o lugar dela no organograma."
+        description="Toda pessoa da IJ, o lugar dela no organograma e o acesso dela ao CRM."
         actions={
           editor || cadastra ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -70,14 +75,26 @@ export default async function MembrosPage({ searchParams }: { searchParams: Prom
           ) : null
         }
       />
+      {faixas ? <FaixasGestao pedidos={faixas.pedidos} semFicha={faixas.semFicha} /> : null}
       <Alternador visao={visao} params={params} />
       {visao === "lista" ? (
-        <ListaMembros ator={ator} base={base} editor={editor} filtros={{ q: um(sp.q), area: um(sp.area), cargo: um(sp.cargo), status: um(sp.status) }} />
+        <ListaMembros ator={ator} base={base} editor={editor} filtros={{ q: um(sp.q), area: um(sp.area), cargo: um(sp.cargo), status: um(sp.status), conta: um(sp.conta) }} />
       ) : (
         <Organograma base={base} editor={editor} cadastra={cadastra} fechado={um(sp.fechado)} />
       )}
     </div>
   );
+}
+
+/** Pedidos de nova senha (contas ativas) e contas sem ficha. Só para gestor/admin. */
+async function faixasDaGestao(papelAtor: Papel, membros: { id: string; usuarioId: string | null }[]) {
+  const contas = [...(await contasPorId()).values()];
+  const fichaDe = new Map(membros.flatMap((m) => (m.usuarioId ? [[m.usuarioId, m.id] as const] : [])));
+  const pedidos = contas
+    .filter((c) => c.ativo && c.redefinicaoPedidaEm)
+    .map((c) => ({ membroId: fichaDe.get(c.id) ?? null, nome: c.nome, email: c.email, pedidoEm: c.redefinicaoPedidaEm!.toISOString(), soAdmin: !podeGerarRedefinicao(papelAtor, c.papel) }));
+  const semFicha = contas.filter((c) => !fichaDe.has(c.id)).map((c) => ({ usuarioId: c.id, nome: c.nome, email: c.email }));
+  return { pedidos, semFicha };
 }
 
 const ROTULO_VISAO: Record<Visao, string> = { organograma: "Organograma", lista: "Lista" };
