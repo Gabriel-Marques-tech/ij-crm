@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Papel } from "@prisma/client";
 import type { AreaPosicoes } from "@/lib/auth/cadastro";
-import { ConvidarDialog } from "@/app/(app)/gestao/usuarios/convidar-dialog";
+import { ConvidarDialog } from "@/app/(app)/membros/_conta/convidar-dialog";
 
 /**
  * "Cadastrar pessoa" na página Membros (GAB-106): o formulário único da Gestão (GAB-105), sem cópia.

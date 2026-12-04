@@ -98,7 +98,7 @@ export async function gerarLinkRedefinicaoAction(usuarioId: string): Promise<Est
     if (typeof usuarioId !== "string" || !usuarioId) return { erro: MENSAGEM_REDEFINICAO.USUARIO_NAO_ENCONTRADO };
     const r = await gerarLinkRedefinicao(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM_REDEFINICAO[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { link: linkConvite(r.token, "redefinir"), expiraEm: r.expiraEm.toISOString() };
   });
 }
@@ -117,9 +117,8 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
     // Conta (+ membro do G&G e posição, quando há posição), numa transação só.
     const r = await cadastrarPessoa(parsed.data, ator, confirmacaoDoForm(form));
     if (!r.ok) return falha(r);
-    revalidatePath("/gestao/usuarios");
-    revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
     // Conta já gravada: o email não desfaz nada. `null` = email desligado; a tela mostra o link.
     const email = normalizarEmail(parsed.data.email) ?? parsed.data.email;
     const enviado = await enviarConvite({ nome: parsed.data.nome, email, token: r.token });
@@ -140,7 +139,7 @@ export async function reemitirConviteAction(usuarioId: string): Promise<EstadoCo
     const ator = await exigirPapel("GESTOR");
     const r = await reemitirConvite(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     // Email só para quem nunca entrou com Google: para quem já entra, este botão é "Gerar link para
     // definir senha" e o texto de boas-vindas do convite não cabe.
     const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { nome: true, email: true, googleSub: true } });
@@ -177,7 +176,6 @@ export async function editarUsuarioAction(_prev: EstadoEdicao, form: FormData): 
     // Campos de papel/lado num FormData forjado são ignorados: só nome e telefone vão para a conta.
     const r = await atualizarUsuario(usuarioId, perfil, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
-    revalidatePath("/gestao/usuarios");
     revalidatePath("/membros", "layout");
     return { ok: true, ...(conta ? { conta } : {}) };
   });
@@ -188,7 +186,7 @@ export async function alternarAtivoAction(usuarioId: string, ativo: boolean): Pr
     const ator = await exigirPapel("GESTOR");
     const r = await atualizarUsuario(usuarioId, { ativo }, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { ok: true };
   });
 }
@@ -207,7 +205,7 @@ export async function desligarGoogleAction(usuarioId: string): Promise<EstadoEdi
     if (typeof usuarioId !== "string" || !usuarioId) return { erro: MENSAGEM_DESLIGAR_GOOGLE.USUARIO_NAO_ENCONTRADO };
     const r = await desligarGoogle(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM_DESLIGAR_GOOGLE[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { ok: true };
   });
 }
@@ -234,9 +232,8 @@ export async function adicionarPosicaoUsuarioAction(
       confirmarConta: textoCurto(confirmacao?.confirmarConta),
     });
     if (!r.ok) return falha(r);
-    revalidatePath("/gestao/usuarios");
-    revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
     return { ok: true, conta: r.conta };
   });
 }
@@ -248,9 +245,8 @@ export async function encerrarOcupacaoUsuarioAction(usuarioId: string, ocupacaoI
     if (!idSchema.safeParse(usuarioId).success || !idSchema.safeParse(ocupacaoId).success) return { erro: "Dados inválidos." };
     const r = await encerrarOcupacaoDoUsuario(usuarioId, ocupacaoId, ator, { confirmarConta: textoCurto(confirmarConta) });
     if (!r.ok) return falha(r);
-    revalidatePath("/gestao/usuarios");
-    revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
     return { ok: true, conta: r.conta };
   });
 }

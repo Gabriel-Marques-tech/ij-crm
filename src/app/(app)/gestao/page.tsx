@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Users, Layers, MessageSquare, Upload, Trash2, Trophy, Settings } from "lucide-react";
+import { Layers, MessageSquare, Upload, Trash2, Trophy, Settings } from "lucide-react";
 import { PageHeader } from "@/components/shell/page-header";
 import { exigirUsuario } from "@/lib/auth/atual";
 
 const AREAS = [
-  { href: "/gestao/usuarios", icon: Users, titulo: "Usuários", desc: "Convites, papéis, telefone do WhatsApp." },
   { href: "/gestao/fases", icon: Layers, titulo: "Fases", desc: "Quadros e fases do funil: ordem, cor, limite de dias, terminais." },
   { href: "/gestao/lixeira", icon: Trash2, titulo: "Lixeira", desc: "Restaurar cards, contatos e empresas excluídos; apagar de vez (admin)." },
   { href: "/gestao/whatsapp", icon: MessageSquare, titulo: "WhatsApp", desc: "Falhas e pendentes, reprocessar, remetentes desconhecidos e descartadas por dia." },

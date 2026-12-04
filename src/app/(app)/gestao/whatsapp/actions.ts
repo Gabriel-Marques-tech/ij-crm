@@ -97,7 +97,7 @@ export async function vincularRemetenteAction(remetenteId: string, usuarioId: st
     const r = await vincularRemetente(remetenteId, usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM_VINCULAR[r.erro] };
     revalidar();
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { ok: true };
   });
 }
