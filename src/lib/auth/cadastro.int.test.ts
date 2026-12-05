@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * GAB-105: cadastro único. Gestão → Usuários cria conta + membro do G&G + ocupação numa
+ * GAB-105: cadastro único. Membros cria conta + membro do G&G + ocupação numa
  * transação; a edição atribui e encerra posição. Serviços de verdade, banco de teste.
  */
 import { beforeEach, describe, expect, it } from "vitest";

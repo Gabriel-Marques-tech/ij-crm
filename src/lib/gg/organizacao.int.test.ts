@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Papel } from "@prisma/client";
 import { dbTeste, limparBanco } from "@/test/db";
 import { validarImportacao, vigente } from "./modelo";
@@ -8,6 +8,7 @@ import {
   carregarBase,
   criarMembro,
   derivadoDe,
+  editarMembro,
   editarPosicao,
   ehEditorGG,
   encerrarOcupacao,
@@ -350,5 +351,72 @@ describe("contaPorEmail (ligar conta do CRM pelo e-mail)", () => {
     expect(await ligarContasPorEmail(admin)).toEqual({ ok: true, ligados: 0 });
     const certo = await novo("Joao", admin, " Joao.Silva@IJ.test ");
     expect((await db.membro.findUniqueOrThrow({ where: { id: certo } })).usuarioId).toBe(joao.id);
+  });
+});
+
+describe("editarMembro: nome único com a conta ligada", () => {
+  it("nome novo vai para a conta de ADMIN, por editor não gestor, sem tocar no resto da conta", async () => {
+    const { admin, paula } = await semear();
+    const mp = await novo("Paula", admin, "paula@ij.test");
+    await adicionarOcupante("p_dgg", mp, "2026-01-10", admin); // Paula vira editora de G&G
+    const alvo = await db.usuario.findUniqueOrThrow({ where: { email: "alice@ij.test" } });
+    const antes = await db.usuario.update({ where: { id: alvo.id }, data: { telefoneWhatsapp: "+5511988887777", area: "VENDAS", cargos: ["GP"] } });
+    const m = await novo("Alice", admin, "alice@ij.test");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await editarMembro(m, { nome: "Alice Souza", email: "alice@ij.test", status: "ATIVO" }, paula)).toEqual({ ok: true });
+    const depois = await db.usuario.findUniqueOrThrow({ where: { id: alvo.id } });
+    expect(depois.nome).toBe("Alice Souza");
+    expect({ ...depois, nome: antes.nome, atualizadoEm: antes.atualizadoEm }).toEqual(antes);
+    const linhas = log.mock.calls.map((c) => String(c[0]));
+    log.mockRestore();
+    expect(linhas).toContain(`[auditoria] usuario.nome_pela_ficha usuario=${alvo.id} por=${paula.id}`);
+    expect(linhas.join("\n")).not.toContain("Alice Souza");
+  });
+
+  it("ficha e conta já com nomes diferentes: salvar o mesmo nome da ficha iguala a conta, sem tocar no resto", async () => {
+    const { admin } = await semear();
+    const alvo = await db.usuario.findUniqueOrThrow({ where: { email: "alice@ij.test" } });
+    const m = await novo("Ana", admin, "alice@ij.test");
+    const antes = await db.usuario.update({ where: { id: alvo.id }, data: { nome: "Ana Souza", telefoneWhatsapp: "+5511977776666" } });
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await editarMembro(m, { nome: "Ana", email: "alice@ij.test", status: "ATIVO" }, admin)).toEqual({ ok: true });
+    const linhas = log.mock.calls.map((c) => String(c[0]));
+    log.mockRestore();
+    const depois = await db.usuario.findUniqueOrThrow({ where: { id: alvo.id } });
+    expect(depois.nome).toBe("Ana");
+    expect({ ...depois, nome: antes.nome, atualizadoEm: antes.atualizadoEm }).toEqual(antes);
+    expect(linhas).toContain(`[auditoria] usuario.nome_pela_ficha usuario=${alvo.id} por=${admin.id}`);
+  });
+
+  it("ficha e conta com o mesmo nome e nome não mudado: a conta fica intacta e nada é registrado", async () => {
+    const { admin } = await semear();
+    const alvo = await db.usuario.findUniqueOrThrow({ where: { email: "julia@ij.test" } });
+    const m = await novo("Julia", admin, "julia@ij.test");
+    await db.usuario.update({ where: { id: alvo.id }, data: { nome: "Julia" } });
+    const antes = await db.usuario.findUniqueOrThrow({ where: { id: alvo.id } });
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await editarMembro(m, { nome: "Julia", email: "julia@ij.test", status: "AFASTADO" }, admin)).toEqual({ ok: true });
+    const linhas = log.mock.calls.map((c) => String(c[0]));
+    log.mockRestore();
+    expect(await db.usuario.findUniqueOrThrow({ where: { id: alvo.id } })).toEqual(antes);
+    expect(linhas.join("\n")).not.toContain("nome_pela_ficha");
+  });
+
+  it("conta ligada na própria edição (pelo e-mail) também recebe o nome da ficha", async () => {
+    const { admin } = await semear();
+    const alvo = await db.usuario.findUniqueOrThrow({ where: { email: "julia@ij.test" } });
+    const m = await novo("Julia Ficha", admin);
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m } })).usuarioId).toBeNull();
+    expect(await editarMembro(m, { nome: "Julia Ficha", email: "julia@ij.test", status: "ATIVO" }, admin)).toEqual({ ok: true });
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m } })).usuarioId).toBe(alvo.id);
+    expect((await db.usuario.findUniqueOrThrow({ where: { id: alvo.id } })).nome).toBe("Julia Ficha");
+  });
+
+  it("membro sem conta: edita como sempre", async () => {
+    const { admin } = await semear();
+    const m = await novo("Sem Conta", admin);
+    expect(await editarMembro(m, { nome: "Sem Conta Silva", email: null, status: "ATIVO" }, admin)).toEqual({ ok: true });
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m } })).nome).toBe("Sem Conta Silva");
+    expect(await db.usuario.count()).toBe(3);
   });
 });

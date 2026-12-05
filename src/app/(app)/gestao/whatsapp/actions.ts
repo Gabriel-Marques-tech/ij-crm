@@ -38,9 +38,9 @@ const MENSAGEM_RESOLVER: Partial<Record<ErroResolver, string>> = {
 const MENSAGEM_VINCULAR: Record<ErroVincular, string> = {
   REMETENTE_NAO_ENCONTRADO: "Esse remetente já foi vinculado ou não existe mais. Recarregue a página.",
   USUARIO_NAO_ENCONTRADO: "Usuário não encontrado.",
-  USUARIO_INATIVO: "Usuário desativado. Reative em Usuários antes de vincular.",
+  USUARIO_INATIVO: "Usuário desativado. Reative a conta na ficha da pessoa, em Membros, antes de vincular.",
   PAPEL_NAO_PERMITIDO: "Você não pode alterar esse usuário.",
-  USUARIO_JA_TEM_TELEFONE: "Esse usuário já tem outro telefone do WhatsApp. Troque em Usuários se for o caso.",
+  USUARIO_JA_TEM_TELEFONE: "Esse usuário já tem outro telefone do WhatsApp. Se for o caso, troque o número na ficha da pessoa, em Membros (Conta no CRM, Editar).",
   USUARIO_JA_TEM_LID: "Esse usuário já tem outro LID do WhatsApp vinculado.",
   IDENTIFICADOR_EM_USO: "Esse telefone/LID já está em outro usuário.",
   CONFLITO_CONCORRENTE: "O cadastro desse usuário mudou enquanto você vinculava (outro vínculo, papel ou desativação). Recarregue a página e tente de novo.",
@@ -97,7 +97,7 @@ export async function vincularRemetenteAction(remetenteId: string, usuarioId: st
     const r = await vincularRemetente(remetenteId, usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM_VINCULAR[r.erro] };
     revalidar();
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { ok: true };
   });
 }

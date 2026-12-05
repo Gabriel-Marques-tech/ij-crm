@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ContaGestao } from "@/lib/auth/situacao-conta";
 import type { BaseOrg } from "@/lib/gg/organizacao";
 
 vi.mock("@/app/(app)/gg/actions", () => ({}));
@@ -48,6 +49,48 @@ describe("Organograma", () => {
     render(<Organograma base={b} editor={false} cadastra={false} />);
     expect(screen.queryByText("Ex PM")).toBeNull();
     expect(screen.getAllByText("Vago")).toHaveLength(2);
+  });
+
+  describe("marcas de conta (só gestor/admin)", () => {
+    const conta = (extra: Partial<ContaGestao>) => ({ id: "u1", ativo: true, convitePendente: false, papel: "VISUALIZADOR", ...extra }) as ContaGestao;
+    const pessoa = (usuarioId: string | null) =>
+      base({
+        membros: [{ id: "m1", nome: "Ana Souza", email: "ana@ij.test", status: "ATIVO", usuarioId }],
+        ocupacoes: [{ id: "o1", membroId: "m1", posicaoId: "p_pm", inicio: "2025-03-01", fim: null, principal: true, invalidadoEm: null, motivoInvalidacao: null }],
+      });
+    const marcas = ["admin", "sem conta", "convite pendente", "conta desativada"];
+    const achadas = () => marcas.filter((t) => screen.queryByText(t));
+
+    it.each([
+      ["admin", conta({ papel: "ADMIN" }), "admin"],
+      ["convite pendente", conta({ convitePendente: true }), "convite pendente"],
+      ["conta desativada", conta({ ativo: false }), "conta desativada"],
+    ])("%s: mostra a marca ao lado do nome", (_n, c, texto) => {
+      render(<Organograma base={pessoa("u1")} editor={false} cadastra={false} contas={new Map([["u1", c]])} />);
+      expect(achadas()).toEqual([texto]);
+    });
+
+    it("pessoa sem conta: 'sem conta'", () => {
+      render(<Organograma base={pessoa(null)} editor={false} cadastra={false} contas={new Map()} />);
+      expect(achadas()).toEqual(["sem conta"]);
+    });
+
+    it("conta ativa comum: nenhuma marca", () => {
+      render(<Organograma base={pessoa("u1")} editor={false} cadastra={false} contas={new Map([["u1", conta({})]])} />);
+      expect(achadas()).toEqual([]);
+    });
+
+    it("sem `contas` (não gestor): nenhuma marca, e a pessoa e a vaga seguem como antes", () => {
+      render(<Organograma base={pessoa(null)} editor={false} cadastra />);
+      expect(achadas()).toEqual([]);
+      expect(screen.getByRole("link", { name: /Ana Souza/ }).getAttribute("href")).toBe("/membros/m1");
+      expect(screen.getByRole("link", { name: "Vago: cadastrar pessoa em Posição órfã" }).getAttribute("href")).toBe("/membros?visao=organograma&fechado=&cadastrar=p_orfa");
+    });
+
+    it("com `contas`, a pessoa continua levando à ficha", () => {
+      render(<Organograma base={pessoa(null)} editor={false} cadastra contas={new Map()} />);
+      expect(screen.getByRole("link", { name: /Ana Souza/ }).getAttribute("href")).toBe("/membros/m1");
+    });
   });
 
   describe("cúpula (GAB-109)", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Server actions da Gestão → Usuários com FormData de verdade (inclusive forjado). GAB-107: papel,
+ * Server actions de conta em Membros com FormData de verdade (inclusive forjado). GAB-107: papel,
  * lado e área de entrada nunca vêm de form; só nome, telefone e, do admin, "Administrador".
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,8 @@ const { exigirPapel } = vi.hoisted(() => ({ exigirPapel: vi.fn() }));
 vi.mock("@/lib/auth/atual", () => ({ exigirPapel }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const { adicionarPosicaoUsuarioAction, alternarAtivoAction, criarConviteAction, editarUsuarioAction, encerrarOcupacaoUsuarioAction } = await import("./actions");
+const { adicionarPosicaoUsuarioAction, alternarAtivoAction, criarContaDoMembroAction, criarConviteAction, criarFichaDaContaAction, editarUsuarioAction, encerrarOcupacaoUsuarioAction } = await import("./actions");
+const { redirect } = await import("next/navigation");
 
 const db = dbTeste();
 
@@ -224,5 +225,161 @@ describe("cadastro único pela action (GAB-105)", () => {
     expect(await encerrarOcupacaoUsuarioAction(u.id, o.id)).toEqual({ ok: true, conta: "Visualizador (só leitura)" });
     expect((await db.ocupacao.findUniqueOrThrow({ where: { id: o.id } })).fim).not.toBeNull();
     expect(await encerrarOcupacaoUsuarioAction(u.id, o.id)).toEqual({ erro: expect.stringMatching(/não encontrada/) });
+  });
+});
+
+describe("criarContaDoMembroAction: a conta nasce na ficha do membro", () => {
+  beforeEach(async () => {
+    await limparBanco(["historico_org", "ocupacao", "vinculo_ij", "membro", "posicao", "cargo_org", "area_org"]);
+    await db.areaOrg.create({ data: { id: "vend", nome: "Vendas", ladoCrm: "VENDAS" } });
+    await db.areaOrg.create({ data: { id: "proj", nome: "Projetos", ladoCrm: "PROJETOS" } });
+    await db.cargoOrg.create({ data: { id: "ana", nome: "Analista", categoria: "MEMBRO" } });
+    await db.posicao.create({ data: { id: "p_vend", nome: "Analista de Vendas", areaId: "vend", cargoId: "ana" } });
+    await db.posicao.create({ data: { id: "p_proj", nome: "Analista de Projetos", areaId: "proj", cargoId: "ana" } });
+  });
+
+  async function ator(papel: "GESTOR" | "ADMIN" | "VENDEDOR") {
+    const u = await db.usuario.create({ data: { nome: `Ator ${papel}`, email: `ator-${papel.toLowerCase()}@ij.test`, papel } });
+    exigirPapel.mockResolvedValue({ id: u.id, nome: u.nome, papel });
+    return u;
+  }
+
+  async function membroDeVendas(dados: { email?: string | null; status?: "ATIVO" | "INATIVO" } = {}) {
+    const m = await db.membro.create({ data: { nome: "Vera Vendas", email: dados.email === undefined ? "vera@ij.test" : dados.email, status: dados.status ?? "ATIVO" } });
+    await db.ocupacao.create({ data: { membroId: m.id, posicaoId: "p_vend", principal: true } });
+    return m;
+  }
+
+  it("(a) liga a conta ao mesmo membro (nenhum membro novo), com o papel das posições e primeiro acesso pendente", async () => {
+    await ator("GESTOR");
+    const m = await membroDeVendas();
+    const membrosAntes = await db.membro.count();
+    const r = await criarContaDoMembroAction(m.id, { administrador: false });
+    expect(r).toMatchObject({ link: expect.any(String), expiraEm: expect.any(String), email: "vera@ij.test", conta: "Membro de Vendas" });
+    expect(r?.erro).toBeUndefined();
+    expect(await db.membro.count()).toBe(membrosAntes);
+    const ligado = await db.membro.findUniqueOrThrow({ where: { id: m.id } });
+    expect(ligado.usuarioId).not.toBeNull();
+    const u = await db.usuario.findUniqueOrThrow({ where: { id: ligado.usuarioId! } });
+    expect(u).toMatchObject({ email: "vera@ij.test", nome: "Vera Vendas", papel: "VENDEDOR", area: "VENDAS", perfilConfirmadoEm: null, senhaHash: null });
+  });
+
+  it("(b) Administrador: de gestor, recusa e nada é criado; de admin, papel ADMIN", async () => {
+    await ator("GESTOR");
+    const m = await membroDeVendas();
+    expect(await criarContaDoMembroAction(m.id, { administrador: true })).toEqual({ erro: "Você não pode atribuir esse papel." });
+    expect(await db.usuario.count({ where: { email: "vera@ij.test" } })).toBe(0);
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m.id } })).usuarioId).toBeNull();
+    await ator("ADMIN");
+    expect(await criarContaDoMembroAction(m.id, { administrador: true })).toHaveProperty("link");
+    expect(await db.usuario.findUniqueOrThrow({ where: { email: "vera@ij.test" } })).toMatchObject({ papel: "ADMIN", area: "VENDAS" });
+  });
+
+  it("(c) membro INATIVO: recusa e o status continua INATIVO", async () => {
+    await ator("GESTOR");
+    const m = await membroDeVendas({ status: "INATIVO" });
+    expect(await criarContaDoMembroAction(m.id, { administrador: false })).toEqual({ erro: "Registre o reingresso antes de criar a conta." });
+    expect(await db.membro.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ status: "INATIVO", usuarioId: null });
+    expect(await db.usuario.count({ where: { email: "vera@ij.test" } })).toBe(0);
+  });
+
+  it("(d) membro sem e-mail: recusa", async () => {
+    await ator("GESTOR");
+    const m = await membroDeVendas({ email: null });
+    const usuariosAntes = await db.usuario.count();
+    expect(await criarContaDoMembroAction(m.id, { administrador: false })).toEqual({ erro: "Membro sem e-mail." });
+    expect(await db.usuario.count()).toBe(usuariosAntes);
+  });
+
+  it("(e) membro que já tem conta: recusa", async () => {
+    const g = await ator("GESTOR");
+    const outra = await db.usuario.create({ data: { nome: "Vera", email: "vera@ij.test", papel: "VENDEDOR", area: "VENDAS" } });
+    const m = await membroDeVendas();
+    await db.membro.update({ where: { id: m.id }, data: { usuarioId: outra.id } });
+    expect(await criarContaDoMembroAction(m.id, { administrador: false })).toEqual({ erro: "Este membro já tem conta." });
+    expect(await db.usuario.count()).toBe(2);
+    expect(g.id).not.toBe(outra.id);
+  });
+
+  it("(f) duas áreas sem principal: mensagem de conflito de lado e nenhuma conta", async () => {
+    await ator("GESTOR");
+    const m = await db.membro.create({ data: { nome: "Duda", email: "duda@ij.test", status: "ATIVO" } });
+    await db.ocupacao.create({ data: { membroId: m.id, posicaoId: "p_vend", principal: false } });
+    await db.ocupacao.create({ data: { membroId: m.id, posicaoId: "p_proj", principal: false } });
+    const r = await criarContaDoMembroAction(m.id, { administrador: false });
+    expect(r?.erro).toMatch(/Vendas e em Projetos sem uma principal/);
+    expect(await db.usuario.count({ where: { email: "duda@ij.test" } })).toBe(0);
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m.id } })).usuarioId).toBeNull();
+  });
+
+  it("(g) ator VENDEDOR: recusado pelo exigirPapel e nada é criado", async () => {
+    await db.usuario.create({ data: { nome: "Vend", email: "vend@ij.test", papel: "VENDEDOR" } });
+    exigirPapel.mockImplementation(async () => redirect("/403"));
+    const m = await membroDeVendas();
+    await expect(criarContaDoMembroAction(m.id, { administrador: false })).rejects.toThrow();
+    expect(exigirPapel).toHaveBeenCalledWith("GESTOR");
+    expect(await db.usuario.count({ where: { email: "vera@ij.test" } })).toBe(0);
+  });
+
+  it("membro inexistente: recusa sem quebrar", async () => {
+    await ator("GESTOR");
+    expect(await criarContaDoMembroAction("nao-existe", { administrador: false })).toEqual({ erro: "Membro não encontrado." });
+  });
+});
+
+describe("criarFichaDaContaAction: conta sem ficha ganha ficha ligada", () => {
+  beforeEach(async () => {
+    await limparBanco(["historico_org", "ocupacao", "vinculo_ij", "membro", "posicao", "cargo_org", "area_org"]);
+  });
+
+  async function como(papel: "GESTOR" | "ADMIN" | "VENDEDOR") {
+    const u = await db.usuario.create({ data: { nome: `Ator ${papel}`, email: `ator-${papel.toLowerCase()}@ij.test`, papel } });
+    exigirPapel.mockResolvedValue({ id: u.id, nome: u.nome, papel });
+    return u;
+  }
+
+  it("gestor cria a ficha ligada à conta; a segunda chamada recusa", async () => {
+    await como("GESTOR");
+    const c = await db.usuario.create({ data: { nome: "Sem Ficha", email: "sem@ij.test", papel: "VENDEDOR" } });
+    const r = await criarFichaDaContaAction(c.id);
+    expect(r.erro).toBeUndefined();
+    const m = await db.membro.findUniqueOrThrow({ where: { usuarioId: c.id } });
+    expect(r.membroId).toBe(m.id);
+    expect(m).toMatchObject({ nome: "Sem Ficha", email: "sem@ij.test", status: "ATIVO" });
+    expect(await criarFichaDaContaAction(c.id)).toEqual({ erro: "Esta conta já tem ficha." });
+    expect(await db.membro.count()).toBe(1);
+  });
+
+  it("conta inexistente: erro; vendedor é recusado e nada é criado", async () => {
+    await como("GESTOR");
+    expect(await criarFichaDaContaAction("nao-existe")).toEqual({ erro: "Conta não encontrada." });
+    const c = await db.usuario.create({ data: { nome: "Outra", email: "outra@ij.test", papel: "VENDEDOR" } });
+    exigirPapel.mockRejectedValue(new Error("sem permissão"));
+    exigirPapel.mockClear();
+    await criarFichaDaContaAction(c.id).catch(() => undefined);
+    expect(exigirPapel).toHaveBeenCalledWith("GESTOR");
+    expect(await db.membro.count()).toBe(0);
+  });
+
+  it("ficha desligada (INATIVO) com o mesmo e-mail e sem conta: recusa e não reingressa nem liga nada", async () => {
+    await como("GESTOR");
+    const c = await db.usuario.create({ data: { nome: "Volta", email: "volta@ij.test", papel: "VENDEDOR" } });
+    const m = await db.membro.create({ data: { nome: "Volta Antiga", email: "volta@ij.test", status: "INATIVO" } });
+    const r = await criarFichaDaContaAction(c.id);
+    expect(r.membroId).toBeUndefined();
+    expect(r.erro).toMatch(/desligada/);
+    expect(r.erro).toMatch(/reingresso/);
+    expect(await db.membro.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({ status: "INATIVO", usuarioId: null });
+    expect(await db.membro.count()).toBe(1);
+    expect(await db.vinculoIj.count()).toBe(0);
+    expect(await db.historicoOrg.count()).toBe(0);
+  });
+
+  it("ficha ativa com o mesmo e-mail e sem conta continua sendo ligada", async () => {
+    await como("GESTOR");
+    const c = await db.usuario.create({ data: { nome: "Ativa", email: "ativa@ij.test", papel: "VENDEDOR" } });
+    const m = await db.membro.create({ data: { nome: "Ativa Ficha", email: "ativa@ij.test", status: "ATIVO" } });
+    expect((await criarFichaDaContaAction(c.id)).membroId).toBe(m.id);
+    expect((await db.membro.findUniqueOrThrow({ where: { id: m.id } })).usuarioId).toBe(c.id);
   });
 });

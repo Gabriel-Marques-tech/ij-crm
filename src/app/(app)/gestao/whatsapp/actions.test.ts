@@ -88,6 +88,6 @@ describe("vincularRemetenteAction", () => {
     expect(await vincularRemetenteAction("r1", "u1")).toEqual({ erro: expect.stringContaining("outro usuário") });
     vincularRemetente.mockResolvedValue({ ok: true });
     expect(await vincularRemetenteAction("r1", "u1")).toEqual({ ok: true });
-    expect(revalidatePath).toHaveBeenCalledWith("/gestao/usuarios");
+    expect(revalidatePath).toHaveBeenCalledWith("/membros", "layout");
   });
 });

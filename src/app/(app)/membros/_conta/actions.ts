@@ -5,8 +5,8 @@ import { z } from "zod";
 import { exigirPapel } from "@/lib/auth/atual";
 import { atualizarUsuario, reemitirConvite, type ErroUsuario } from "@/lib/auth/usuarios";
 import { adicionarPosicaoAoUsuario, cadastrarPessoa, definirAdministrador, encerrarOcupacaoDoUsuario, type ContaAConfirmar, type ErroCadastro, type FalhaCadastro, type FichaLigada } from "@/lib/auth/cadastro";
-import { descreverConta } from "@/lib/gg/modelo";
-import { MENSAGEM_ERRO_ORG } from "@/lib/gg/organizacao";
+import { contaDaDerivacao, descreverConta } from "@/lib/gg/modelo";
+import { carregarBase, derivadoDe, MENSAGEM_ERRO_ORG, membroDaContaTx, Recusa } from "@/lib/gg/organizacao";
 import { MENSAGEM_REDEFINICAO, gerarLinkRedefinicao } from "@/lib/auth/redefinicao";
 import { linkConvite } from "@/lib/auth/link";
 import { enviarConvite } from "@/lib/auth/enviar-convite";
@@ -50,7 +50,7 @@ export type Homonimo = { id: string; nome: string };
  */
 export type EstadoConvite =
   // `emailEnviado`: o convite saiu por email? Ausente = email desligado (a tela mostra só o link, como antes).
-  | { erro?: string; link?: string; expiraEm?: string; email?: string; emailEnviado?: boolean; homonimos?: Homonimo[]; fichaLigada?: FichaLigada; confirmarConta?: ContaAConfirmar; conta?: string }
+  | { erro?: string; link?: string; expiraEm?: string; email?: string; emailEnviado?: boolean; homonimos?: Homonimo[]; fichaLigada?: FichaLigada; confirmarConta?: ContaAConfirmar; conta?: string; membroId?: string }
   | undefined;
 
 function falha(r: FalhaCadastro): { erro: string; homonimos?: Homonimo[]; confirmarConta?: ContaAConfirmar } {
@@ -98,7 +98,7 @@ export async function gerarLinkRedefinicaoAction(usuarioId: string): Promise<Est
     if (typeof usuarioId !== "string" || !usuarioId) return { erro: MENSAGEM_REDEFINICAO.USUARIO_NAO_ENCONTRADO };
     const r = await gerarLinkRedefinicao(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM_REDEFINICAO[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { link: linkConvite(r.token, "redefinir"), expiraEm: r.expiraEm.toISOString() };
   });
 }
@@ -117,9 +117,8 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
     // Conta (+ membro do G&G e posição, quando há posição), numa transação só.
     const r = await cadastrarPessoa(parsed.data, ator, confirmacaoDoForm(form));
     if (!r.ok) return falha(r);
-    revalidatePath("/gestao/usuarios");
-    revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
     // Conta já gravada: o email não desfaz nada. `null` = email desligado; a tela mostra o link.
     const email = normalizarEmail(parsed.data.email) ?? parsed.data.email;
     const enviado = await enviarConvite({ nome: parsed.data.nome, email, token: r.token });
@@ -130,7 +129,44 @@ export async function criarConviteAction(_prev: EstadoConvite, form: FormData): 
       email,
       ...(enviado !== null ? { emailEnviado: enviado } : {}),
       conta: descreverConta(r.conta),
+      membroId: r.membroId,
       ...(r.fichaLigada ? { fichaLigada: r.fichaLigada } : {}),
+    };
+  });
+}
+
+/**
+ * Conta do CRM criada na ficha do membro: o membro já existe (com e-mail, sem conta, não desligado) e é
+ * ligado pelo próprio cadastro (mesmo e-mail). Papel e lado saem das posições vigentes dele; a prévia
+ * mandada ao serviço é essa mesma conta, então só pede confirmação se as posições mudarem no meio.
+ */
+export async function criarContaDoMembroAction(membroId: string, opcoes: { administrador: boolean; confirmarConta?: string | null }): Promise<EstadoConvite> {
+  return comTratamentoForm("membros.conta.criarContaDoMembro", async (): Promise<EstadoConvite> => {
+    const ator = await exigirPapel("GESTOR");
+    if (!idSchema.safeParse(membroId).success) return { erro: "Membro não encontrado." };
+    const m = await db.membro.findUnique({ where: { id: membroId }, select: { id: true, nome: true, email: true, status: true, usuarioId: true } });
+    if (!m) return { erro: "Membro não encontrado." };
+    if (m.usuarioId) return { erro: "Este membro já tem conta." };
+    if (!m.email) return { erro: "Membro sem e-mail." };
+    if (m.status === "INATIVO") return { erro: "Registre o reingresso antes de criar a conta." };
+    const administrador = opcoes?.administrador === true;
+    const derivada = contaDaDerivacao(derivadoDe(await carregarBase(), m.id), { administrador });
+    const r = await cadastrarPessoa({ nome: m.nome, email: m.email, administrador, previa: derivada ? descreverConta(derivada) : null }, ator, {
+      ligarMembroId: m.id,
+      confirmarConta: textoCurto(opcoes?.confirmarConta),
+    });
+    if (!r.ok) return falha(r);
+    revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
+    const email = normalizarEmail(m.email) ?? m.email;
+    const enviado = await enviarConvite({ nome: m.nome, email, token: r.token });
+    return {
+      link: linkConvite(r.token),
+      expiraEm: r.expiraEm.toISOString(),
+      email,
+      ...(enviado !== null ? { emailEnviado: enviado } : {}),
+      conta: descreverConta(r.conta),
+      membroId: m.id,
     };
   });
 }
@@ -140,7 +176,7 @@ export async function reemitirConviteAction(usuarioId: string): Promise<EstadoCo
     const ator = await exigirPapel("GESTOR");
     const r = await reemitirConvite(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     // Email só para quem nunca entrou com Google: para quem já entra, este botão é "Gerar link para
     // definir senha" e o texto de boas-vindas do convite não cabe.
     const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { nome: true, email: true, googleSub: true } });
@@ -177,7 +213,6 @@ export async function editarUsuarioAction(_prev: EstadoEdicao, form: FormData): 
     // Campos de papel/lado num FormData forjado são ignorados: só nome e telefone vão para a conta.
     const r = await atualizarUsuario(usuarioId, perfil, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
-    revalidatePath("/gestao/usuarios");
     revalidatePath("/membros", "layout");
     return { ok: true, ...(conta ? { conta } : {}) };
   });
@@ -188,7 +223,7 @@ export async function alternarAtivoAction(usuarioId: string, ativo: boolean): Pr
     const ator = await exigirPapel("GESTOR");
     const r = await atualizarUsuario(usuarioId, { ativo }, ator);
     if (!r.ok) return { erro: MENSAGEM[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { ok: true };
   });
 }
@@ -207,7 +242,7 @@ export async function desligarGoogleAction(usuarioId: string): Promise<EstadoEdi
     if (typeof usuarioId !== "string" || !usuarioId) return { erro: MENSAGEM_DESLIGAR_GOOGLE.USUARIO_NAO_ENCONTRADO };
     const r = await desligarGoogle(usuarioId, ator);
     if (!r.ok) return { erro: MENSAGEM_DESLIGAR_GOOGLE[r.erro] };
-    revalidatePath("/gestao/usuarios");
+    revalidatePath("/membros", "layout");
     return { ok: true };
   });
 }
@@ -234,9 +269,8 @@ export async function adicionarPosicaoUsuarioAction(
       confirmarConta: textoCurto(confirmacao?.confirmarConta),
     });
     if (!r.ok) return falha(r);
-    revalidatePath("/gestao/usuarios");
-    revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
     return { ok: true, conta: r.conta };
   });
 }
@@ -248,9 +282,37 @@ export async function encerrarOcupacaoUsuarioAction(usuarioId: string, ocupacaoI
     if (!idSchema.safeParse(usuarioId).success || !idSchema.safeParse(ocupacaoId).success) return { erro: "Dados inválidos." };
     const r = await encerrarOcupacaoDoUsuario(usuarioId, ocupacaoId, ator, { confirmarConta: textoCurto(confirmarConta) });
     if (!r.ok) return falha(r);
-    revalidatePath("/gestao/usuarios");
-    revalidatePath("/gg", "layout");
     revalidatePath("/membros", "layout");
+    revalidatePath("/gg", "layout");
     return { ok: true, conta: r.conta };
+  });
+}
+
+/**
+ * Conta do CRM sem ficha (criada fora da Gestão ou antes dos membros): cria a ficha ligada a ela, como
+ * pessoa nova (nunca liga a um homônimo). Só gestão. Não grava e-mail em log.
+ */
+export async function criarFichaDaContaAction(usuarioId: string): Promise<{ erro?: string; membroId?: string }> {
+  return comTratamentoForm("membros.conta.criarFichaDaConta", async (): Promise<{ erro?: string; membroId?: string }> => {
+    const ator = await exigirPapel("GESTOR");
+    if (!idSchema.safeParse(usuarioId).success) return { erro: "Conta não encontrada." };
+    const u = await db.usuario.findUnique({ where: { id: usuarioId }, select: { id: true, nome: true, email: true, membro: { select: { id: true } } } });
+    if (!u) return { erro: "Conta não encontrada." };
+    if (u.membro) return { erro: "Esta conta já tem ficha." };
+    try {
+      const m = await db.$transaction(async (tx) => {
+        // Ficha desligada com este e-mail: ligar reingressaria a pessoa sem ninguém pedir (o "Criar conta" também recusa).
+        const email = normalizarEmail(u.email);
+        const soltas = await tx.membro.findMany({ where: { usuarioId: null, status: "INATIVO", email: { not: null } }, select: { email: true } });
+        if (email && soltas.some((x) => normalizarEmail(x.email!) === email)) throw new Recusa("DADOS_INVALIDOS", "Já existe uma ficha desligada com o e-mail desta conta. Registre o reingresso nela, em Membros, e crie a ficha da conta de novo.");
+        return membroDaContaTx(tx, { usuarioId: u.id, nome: u.nome, email: u.email }, { id: ator.id, nome: ator.nome ?? "", papel: ator.papel }, { criarNovo: true });
+      });
+      revalidatePath("/membros", "layout");
+      revalidatePath("/gg", "layout");
+      return { membroId: m.id };
+    } catch (e) {
+      if (e instanceof Recusa) return { erro: e.detalhe ?? MENSAGEM_ERRO_ORG[e.erro] };
+      throw e;
+    }
   });
 }

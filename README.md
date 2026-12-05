@@ -48,7 +48,7 @@ Como rede de segurança, o container de dev esconde `.claude/` (tmpfs) e
 ADMIN_NOME="Seu Nome" ADMIN_EMAIL=voce@ij.com ADMIN_SENHA='min 8 chars' pnpm admin:criar
 ```
 
-Entre em `/login`. Em **Gestão → Usuários** cadastre as pessoas (nome, email, papel, área,
+Entre em `/login`. Em **Membros** (botão Cadastrar pessoa) cadastre as pessoas (nome, email, papel, área,
 cargos). Com o Google configurado ([Entrar com Google](#entrar-com-google)) a pessoa já entra
 com a conta Google do email cadastrado, sem link. Sem ele, ou se ela preferir senha, use o link
 de convite: aparece uma vez, vale 7 dias, e quem abre define a própria senha. Papéis: `VISUALIZADOR` (só lê), `VENDEDOR` e
@@ -115,7 +115,7 @@ tem lado; gestor e admin só têm lado se a gestão der (ex.: o diretor que tamb
 - A ponte Gente & Gestão → conta (`derivarDoOrganograma`) sugere os cargos pelo organograma: cargo
   com `eh_gp` em área de Projetos → PM, em Vendas → GP; cargo PO → PO; diretoria em área de Projetos
   → Gestor + Diretor.
-- **Cadastro único (GAB-105)**: quem vai usar o CRM é cadastrado em Gestão → Usuários. O campo
+- **Cadastro único (GAB-105)**: quem vai usar o CRM é cadastrado em Membros. O campo
   opcional "Posição na IJ" é uma cascata (área de topo → subárea/frente → cargo) das posições ativas
   do organograma e pré-preenche papel, área e cargos com `derivarDoOrganograma` (quem cadastra
   ajusta; o servidor reaplica `podeAtribuirPapel` e `resolverAreaCargos`). Sem posição, o cadastro
@@ -177,7 +177,7 @@ celular do número da IJ ──(QR, uma vez)──► Evolution API (na VPS, sem
 2. **Grupo:** adicione o número ao grupo de vendas. Em **Gestão → Admin → "Listar
    grupos"**, escolha o grupo e salve. O CRM só olha esse grupo; o resto é ignorado.
 3. **Quem é quem:** o CRM reconhece o remetente pelo telefone cadastrado em
-   **Gestão → Usuários** (ou em **Meu perfil**), ou pelo LID vinculado em
+   **Membros** (ficha da pessoa, bloco Conta) ou em **Meu perfil**, ou pelo LID vinculado em
    **Gestão → WhatsApp → "Vincular a usuário"** (o WhatsApp às vezes manda um id
    interno no lugar do telefone). Mensagem de remetente não reconhecido é contada
    e descartada, sem guardar o texto.
@@ -198,7 +198,7 @@ celular do número da IJ ──(QR, uma vez)──► Evolution API (na VPS, sem
 **Sem o número ainda?** O CRM funciona inteiro sem WhatsApp: Kanban, cards,
 prazos, Calendário, Minha Semana, Contatos, Empresas, Tabela, Ranking e Gestão.
 O time lança e atualiza os cards à mão. Quando o número chegar, são só os passos
-1 a 4 e o 6 acima (confira os telefones do time em Gestão → Usuários); nada precisa
+1 a 4 e o 6 acima (confira os telefones do time em Membros); nada precisa
 ser refeito. Para testar antes, dá para parear um número pessoal/chip de teste no
 ambiente de dev (safe mode, nada é enviado), seguindo a seção abaixo: lá o webhook
 usa a URL da tabela `WEBHOOK_URL` conforme o app roda em Docker ou `pnpm dev`
@@ -651,7 +651,7 @@ Serviço em `src/lib/propostas/comentarios.ts` (tela e MCP chamam as mesmas fun�
   mensagem antes (`FOR UPDATE`). Nada vai para o grupo.
 - **Remetentes desconhecidos**: telefone/LID **mascarado**, total e última vez, nunca conteúdo.
   "Vincular a usuário" grava `telefone_whatsapp` (telefone) ou `whatsapp_lid` (LID) e apaga a linha;
-  recusa se o usuário já tem outro valor (troca é em Usuários) ou se for gestor mexendo em admin. Atômico:
+  recusa se o usuário já tem outro valor (a troca é na ficha do membro, em Membros → Conta no CRM → Editar) ou se for gestor mexendo em admin. Atômico:
   o UPDATE confere no `where` o telefone/LID/papel/ativo lidos; mudou no meio → "mudou enquanto você vinculava".
 - **Descartadas por dia** (14 dias): `contador_descartadas.total` e `nao_classificadas` (GAB-39).
 - **Últimas 50 processadas**, cada uma com link para o card (via Timeline).
@@ -965,7 +965,7 @@ Em **Meu perfil** cada um mexe só na própria conta:
 **Esqueci a senha** (`/esqueci`, link no login): resposta sempre igual (sem enumerar contas),
 limite em memória de 10 pedidos por IP em 15 min e 3 por IP+email por hora (IP = último hop do
 `X-Forwarded-For`, posto pelo Caddy — runbook §9). O pedido aparece em
-Gestão → Usuários; gestor/admin gera o link (`/redefinir/<token>`: só o hash fica no banco, 1 h,
+Membros (faixa da gestão e ficha da pessoa); gestor/admin gera o link (`/redefinir/<token>`: só o hash fica no banco, 1 h,
 uso único, consumo atômico, encerra todas as sessões do usuário). Gestor só gera para vendedor;
 admin gera para qualquer um, menos para si. Metadados da foto (COM/APPn, EXIF/XMP/ICCP) são
 removidos antes de gravar.
@@ -1195,7 +1195,7 @@ Spec: `docs/superpowers/specs/2026-11-03-areas-hub-design.md`. As URLs não muda
   `ij_area`, apagado no login e no logout), e sem cookie a de entrada. Ao abrir `/`, a entrada vence
   a última área: quem é das duas áreas vai a `/semana?area=<ÁREA>`, e o menu e o cookie seguem.
 - **Entrada (`/`):** membro e gestor com área entram na própria. ADMIN, gestor sem área e visualizador
-  entram na `usuario.area_entrada`, definida em Gestão de usuários (sem valor = Geral = `/painel`).
+  entram na `usuario.area_entrada`, gravada na conta, que se vê na ficha do membro em Membros (sem valor = Geral = `/painel`).
   Essa coluna não dá lado na caneta; quem dá é `usuario.area`.
 
 ## Testes

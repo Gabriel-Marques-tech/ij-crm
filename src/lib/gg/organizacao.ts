@@ -8,7 +8,7 @@
  * Quem lê: todo usuário ativo do CRM (decisão §3.1). Mudar a conta do CRM (convidar,
  * aplicar papel) segue as regras de Gestão (`auth/usuarios`): só gestor/admin.
  *
- * Cadastro único (GAB-105): Gestão → Usuários cria a conta, o membro e a ocupação numa
+ * Cadastro único (GAB-105): Membros cria a conta, o membro e a ocupação numa
  * transação só (`auth/cadastro`), pelas variantes `*Tx` daqui, que NÃO conferem `ehEditorGG`.
  * Regra: gestor e admin atribuem e encerram posição pela Gestão (com a régua de
  * `podeAtribuirPapel` sobre a conta da pessoa), e só por lá; quem chama as `*Tx` é quem
@@ -254,14 +254,25 @@ export async function editarMembro(id: string, d: DadosMembro, ator: AtorGG): Pr
   try {
     await exigirEditor(ator);
     const { nome, email } = validarMembro(d);
+    let contaDoNome: string | null = null;
     await db.$transaction(async (tx) => {
       const atual = await tx.membro.findUnique({ where: { id } });
       if (!atual) throw new Recusa("NAO_ENCONTRADO");
       const usuarioId = atual.usuarioId ?? (await contaPorEmail(tx, email));
       await tx.membro.update({ where: { id }, data: { nome, email, status: d.status, usuarioId } });
+      // Um nome só: a conta ligada (ou ligada agora, pelo e-mail) fica com o nome salvo, mesmo que já
+      // estivesse diferente do da ficha. Só o nome, qualquer que seja o papel dela.
+      if (usuarioId) {
+        const conta = await tx.usuario.findUnique({ where: { id: usuarioId }, select: { nome: true } });
+        if (conta && conta.nome !== nome) {
+          await tx.usuario.update({ where: { id: usuarioId }, data: { nome } });
+          contaDoNome = usuarioId;
+        }
+      }
       const mudou = [atual.nome !== nome && "nome", atual.email !== email && "e-mail", atual.status !== d.status && "status"].filter(Boolean);
       if (mudou.length) await historico(tx, id, `Dados alterados: ${mudou.join(", ")}`, ator);
     });
+    if (contaDoNome) console.info(`[auditoria] usuario.nome_pela_ficha usuario=${contaDoNome} por=${ator.id}`);
     return { ok: true };
   } catch (e) {
     return traduzir(e);

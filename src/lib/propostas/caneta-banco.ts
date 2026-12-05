@@ -1,8 +1,8 @@
 /**
  * Ganchos da caneta chamados por OUTROS serviços, dentro da transação deles
  * (GAB-87). Módulo à parte, sem importar `projetos`/`auth/usuarios`, para não
- * criar ciclo: o Kanban (`registrarMovimento`) e a Gestão de usuários
- * (`atualizarUsuario`) chamam daqui.
+ * criar ciclo: o Kanban (`registrarMovimento`) e a edição de conta
+ * (`atualizarUsuario`, pela ficha em Membros) chamam daqui.
  *
  * Ambos travam as linhas de proposta que tocam (`FOR UPDATE`), incrementam a
  * revisão (base velha vira CONFLITO) e registram na Timeline.

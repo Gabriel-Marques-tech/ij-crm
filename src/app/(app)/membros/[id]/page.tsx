@@ -2,18 +2,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { MenuOcupacao } from "@/components/gg/acoes-ocupacao";
 import { Chip, Painel, diaBR } from "@/components/gg/ui";
 import { temPapelMinimo } from "@/lib/auth/papeis";
 import { exigirUsuario } from "@/lib/auth/atual";
+import { cargosDe, ROTULO_AREA, ROTULO_AREA_ENTRADA } from "@/lib/auth/areas";
+import { areaDeEntrada } from "@/lib/auth/visibilidade";
+import { etiquetasDaConta } from "@/lib/auth/situacao-conta";
+import { ocupacoesPorConta, opcoesDePosicao } from "@/lib/auth/cadastro";
+import { contaParaGestao } from "@/lib/auth/usuarios";
 import { db } from "@/lib/db";
-import { contaDifere, LIMITE_DEMANDA, ROTULO_CATEGORIA, ROTULO_FUNCAO, ROTULO_STATUS_MEMBRO, semestreDe, vigente } from "@/lib/gg/modelo";
+import { contaDaDerivacao, contaDifere, descreverConta, LIMITE_DEMANDA, type Derivado, ROTULO_CATEGORIA, ROTULO_FUNCAO, ROTULO_STATUS_MEMBRO, semestreDe, vigente } from "@/lib/gg/modelo";
 import { carregarBase, derivadoDe, ehEditorGG, historicoDe, lideresDe, type BaseOrg } from "@/lib/gg/organizacao";
 import { HREF_MEMBROS, veFichaCompleta } from "@/lib/gg/membros";
 import { listarAusencias, saldoDemandas } from "@/lib/gg/rotina";
 import { diaEmFuso } from "@/lib/projetos/aging";
 import { projetosDe } from "@/lib/projetos/equipe";
-import { EditarMembro, PeriodoIj, PonteCrm } from "./acoes-ficha";
+import { EditarMembro, PeriodoIj } from "./acoes-ficha";
+import { PosicoesAtuais, podePosicoesDaConta } from "./posicoes-atuais";
+import { ContaNoCrm, type VisaoConta } from "./conta-no-crm";
 
 export const metadata = { title: "Ficha do membro" };
 const TOM_STATUS = { ATIVO: "ok", AFASTADO: "aviso", INATIVO: "perigo", NAO_INFORMADO: "neutro" } as const;
@@ -38,6 +44,14 @@ function rotuloDaPosicao(base: BaseOrg, pid: string): string {
   return c ? `${area} · ${c.nome} · ${ROTULO_CATEGORIA[c.categoria]}` : `${area} · ${p.nome}`;
 }
 
+/** O que o organograma sugere para a conta, em uma linha. */
+function sugestaoDe(d: Derivado): { sugestao: string; contaSugerida: string } {
+  const derivada = contaDaDerivacao(d);
+  const contaSugerida = derivada ? descreverConta(derivada) : "";
+  if (d.conflito) return { sugestao: `duas áreas (${d.conflito.map((a) => ROTULO_AREA[a]).join(" e ")}): marque a posição principal`, contaSugerida };
+  return { sugestao: d.papel ? contaSugerida : "sem posição: nada a sugerir", contaSugerida };
+}
+
 export default async function FichaPage({ params }: { params: Promise<{ id: string }> }) {
   const ator = await exigirUsuario();
   const { id } = await params;
@@ -47,8 +61,10 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   if (!m) notFound();
   const gestao = temPapelMinimo(ator.papel, "GESTOR");
   if (!veFichaCompleta(ator, m, editor)) return <FichaResumida base={base} membroId={id} />;
-  const [conta, hist, projetos, saldo, faltas, responsavelDe] = await Promise.all([
-    m.usuarioId ? db.usuario.findUnique({ where: { id: m.usuarioId }, select: { papel: true, area: true, cargos: true, ativo: true, senhaHash: true, googleSub: true } }) : null,
+  // A conta completa (WhatsApp, pedido de senha, convite) só é lida para a gestão; os demais, só o resumo.
+  const [conta, contaGestao, hist, projetos, saldo, faltas, responsavelDe] = await Promise.all([
+    m.usuarioId && !gestao ? db.usuario.findUnique({ where: { id: m.usuarioId }, select: { papel: true, area: true, cargos: true, ativo: true, senhaHash: true, googleSub: true } }) : null,
+    m.usuarioId && gestao ? contaParaGestao(m.usuarioId) : null,
     historicoDe(id),
     m.usuarioId ? projetosDe(m.usuarioId) : [],
     saldoDemandas(id),
@@ -65,6 +81,47 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
   const nomePos = (pid: string) => nomeDaPosicao(base, pid);
   const rotuloPos = (pid: string) => rotuloDaPosicao(base, pid);
   const semestre = semestreDe(base.hoje);
+  const { sugestao, contaSugerida } = sugestaoDe(d);
+  const podeNaConta = podePosicoesDaConta(ator, contaGestao);
+  const opcoes = podeNaConta ? opcoesDePosicao(base) : { areas: [], temAreaGG: false };
+  const visaoConta: VisaoConta = gestao
+    ? {
+        nivel: "gestao",
+        conta: contaGestao
+          ? {
+              id: contaGestao.id,
+              nome: contaGestao.nome,
+              papel: contaGestao.papel,
+              area: contaGestao.area,
+              cargos: contaGestao.cargos,
+              telefoneWhatsapp: contaGestao.telefoneWhatsapp,
+              ativo: contaGestao.ativo,
+              convitePendente: contaGestao.convitePendente,
+              entraComGoogle: contaGestao.entraComGoogle,
+              semSenha: contaGestao.semSenha,
+              etiquetas: etiquetasDaConta(contaGestao),
+            }
+          : null,
+        ator: { id: ator.id, papel: ator.papel },
+        membro: { id: m.id, nome: m.nome, temEmail: !!m.email, inativo: m.status === "INATIVO" },
+        sugestao,
+        difere: contaGestao ? contaDifere(contaGestao, d) : false,
+        contaSugerida,
+        entraEm: contaGestao ? ROTULO_AREA_ENTRADA[areaDeEntrada(contaGestao)] : null,
+        desligado: m.status === "INATIVO" ? { cards: responsavelDe?.[0] ?? 0, tarefas: responsavelDe?.[1] ?? 0 } : null,
+      }
+    : {
+        nivel: "resumo",
+        temConta: !!conta,
+        convitePendente: !!conta && !conta.senhaHash && !conta.googleSub,
+        contaAtiva: !!conta?.ativo,
+        sugestao,
+        temEmail: !!m.email,
+        // Só as strings e os sinais prontos: nada de WhatsApp, pedido de senha ou link chega ao cliente.
+        contaAtual: conta ? descreverConta({ papel: conta.papel, area: conta.area, cargos: cargosDe(conta) }) : null,
+        difere: conta ? contaDifere(conta, d) : false,
+        desligado: m.status === "INATIVO" ? { cards: responsavelDe?.[0] ?? 0, tarefas: responsavelDe?.[1] ?? 0 } : null,
+      };
 
   return (
     <div className="space-y-5">
@@ -83,37 +140,22 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
       </header>
       {lideres.length ? <p className="text-sm text-fg-mute">Liderança: {lideres.map((l) => l.nome).join(", ")}</p> : null}
 
-      <PonteCrm
-        membroId={id}
-        temEmail={!!m.email}
-        conta={conta ? { papel: conta.papel, area: conta.area, cargos: conta.cargos, ativo: conta.ativo, conviteAberto: !conta.senhaHash && !conta.googleSub } : null}
-        derivado={d}
-        difere={conta ? contaDifere(conta, d) : false}
-        podeMudarConta={gestao}
-        desligado={m.status === "INATIVO" ? { cards: responsavelDe?.[0] ?? 0, tarefas: responsavelDe?.[1] ?? 0 } : null}
-      />
+      <ContaNoCrm visao={visaoConta} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Painel titulo="Posições atuais" contagem={atuais.length}>
-          <ul className="divide-y divide-border/60">
-            {atuais.map((o) => (
-              <li key={o.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                <span className="min-w-0 flex-1">
-                  {nomePos(o.posicaoId)} {o.principal ? <Chip tom="gg">principal</Chip> : null}
-                  <span className="block text-xs text-fg-faint">{rotuloPos(o.posicaoId)}</span>
-                </span>
-                <span className="font-mono text-xs text-fg-soft">
-                  {o.inicio ? diaBR(o.inicio) : "início ?"} → hoje
-                </span>
-                {editor ? <MenuOcupacao posicao={{ id: o.posicaoId, nome: nomePos(o.posicaoId) }} ocupantes={[{ ocupacaoId: o.id, nome: m.nome, principal: o.principal }]} posicoes={base.posicoes.map((p) => ({ id: p.id, nome: p.nome }))} hoje={base.hoje} /> : null}
-              </li>
-            ))}
-            {!atuais.length ? (
-              <li className="px-4 py-3 text-sm text-fg-faint">
-                Sem posição atual. {editor ? <Link href={`${HREF_MEMBROS}?visao=organograma`} className="underline">Atribuir no organograma</Link> : null}
-              </li>
-            ) : null}
-          </ul>
+          <PosicoesAtuais
+            linhas={atuais.map((o) => ({ ocupacaoId: o.id, posicaoId: o.posicaoId, nome: nomePos(o.posicaoId), rotulo: rotuloPos(o.posicaoId), principal: o.principal, inicio: o.inicio ? diaBR(o.inicio) : "início ?" }))}
+            membroNome={m.nome}
+            posicoes={base.posicoes.map((p) => ({ id: p.id, nome: p.nome }))}
+            hoje={base.hoje}
+            editor={editor}
+            podeNaConta={podeNaConta}
+            contaId={contaGestao?.id ?? null}
+            ocupacoes={contaGestao ? (ocupacoesPorConta(base)[contaGestao.id] ?? []) : []}
+            areas={opcoes.areas}
+            temAreaGG={opcoes.temAreaGG}
+          />
         </Painel>
 
         <Painel titulo="Projetos (equipe)" contagem={projetos.length}>

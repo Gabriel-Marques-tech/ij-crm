@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useRef, useState } from "react";
 import type { Papel } from "@prisma/client";
+import Link from "next/link";
 import { Copy, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -20,7 +21,7 @@ type Posicoes = { areas: readonly AreaPosicoes[]; temAreaGG: boolean };
 const SEM_POSICOES: Posicoes = { areas: [], temAreaGG: false };
 
 /**
- * Formulário único de cadastro (GAB-105), usado na Gestão → Usuários e na página Membros (GAB-106).
+ * Formulário único de cadastro (GAB-105), usado na página Membros (GAB-106).
  * Sem `aberto`, o diálogo tem o próprio botão e estado. Com `aberto`/`onAbertoChange`, quem chama
  * controla (o organograma abre pelo cargo vago, com `posicaoInicial`).
  */
@@ -134,16 +135,23 @@ export function CorpoConvite({
         {estado.fichaLigada ? <NotaFichaLigada ficha={estado.fichaLigada} /> : null}
         {estado.conta ? <NotaConta conta={estado.conta} /> : null}
         <ConviteEnviado enviado={estado.emailEnviado} email={estado.email} link={estado.link} expiraEm={estado.expiraEm} onFechar={onFechar} />
+        <AbrirFicha membroId={estado.membroId} />
       </div>
     );
   if (estado?.link && googleAtivo)
-    return <CadastroComGoogle email={estado.email} link={estado.link} expiraEm={estado.expiraEm} fichaLigada={estado.fichaLigada} conta={estado.conta} onFechar={onFechar} />;
+    return (
+      <div className="space-y-4">
+        <CadastroComGoogle email={estado.email} link={estado.link} expiraEm={estado.expiraEm} fichaLigada={estado.fichaLigada} conta={estado.conta} onFechar={onFechar} />
+        <AbrirFicha membroId={estado.membroId} />
+      </div>
+    );
   if (estado?.link)
     return (
       <div className="space-y-4">
         {estado.fichaLigada ? <NotaFichaLigada ficha={estado.fichaLigada} /> : null}
         {estado.conta ? <NotaConta conta={estado.conta} /> : null}
         <LinkGerado link={estado.link} expiraEm={estado.expiraEm} onFechar={onFechar} />
+        <AbrirFicha membroId={estado.membroId} />
       </div>
     );
 
@@ -212,6 +220,16 @@ export function CorpoConvite({
         {pendente ? "Salvando…" : emailAtivo ? "Cadastrar e enviar convite" : googleAtivo ? "Cadastrar" : "Gerar link de convite"}
       </Button>
     </form>
+  );
+}
+
+/** Depois de cadastrar: leva à ficha da pessoa (conta, posições e histórico ficam lá). */
+function AbrirFicha({ membroId }: { membroId?: string }) {
+  if (!membroId) return null;
+  return (
+    <Link href={`/membros/${membroId}`} className="inline-block text-sm text-primary hover:underline">
+      Abrir ficha
+    </Link>
   );
 }
 

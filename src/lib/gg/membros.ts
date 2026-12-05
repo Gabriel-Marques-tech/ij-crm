@@ -25,7 +25,8 @@ export function lerVisao(v: string | null | undefined): Visao {
   return VISOES.find((x) => x === v) ?? "organograma";
 }
 
-export type FiltrosMembros = { q?: string; area?: string; cargo?: string; status?: string };
+/** `conta` (situação da conta do CRM) só vale para a gestão; a lista ignora o valor para os demais. */
+export type FiltrosMembros = { q?: string; area?: string; cargo?: string; status?: string; conta?: string };
 
 /** Status da URL, validado. */
 export function lerStatus(v: string | null | undefined): StatusMembro | null {

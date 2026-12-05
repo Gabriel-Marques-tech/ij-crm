@@ -1,17 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import type { Area, Cargo, Papel, StatusMembro } from "@prisma/client";
+import type { StatusMembro } from "@prisma/client";
 import { MensagemErro } from "@/components/erros/mensagem-erro";
-import { CAMPO, Chip } from "@/components/gg/ui";
+import { CAMPO } from "@/components/gg/ui";
 import { useAcao } from "@/components/gg/use-acao";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { Derivado } from "@/lib/gg/modelo";
-import { cargosDe, ROTULO_AREA, ROTULO_CARGO } from "@/lib/auth/areas";
 import { ROTULO_STATUS_MEMBRO, STATUS_MEMBRO } from "@/lib/gg/modelo";
-import { aplicarNoCrmAction, editarMembroAction, registrarEntradaAction, registrarSaidaAction } from "@/app/(app)/gg/actions";
+import { editarMembroAction, registrarEntradaAction, registrarSaidaAction } from "@/app/(app)/gg/actions";
 
 export function EditarMembro({ membro }: { membro: { id: string; nome: string; email: string | null; status: StatusMembro } }) {
   const [aberto, setAberto] = useState(false);
@@ -86,73 +83,5 @@ export function PeriodoIj({ membroId, aberto, hoje }: { membroId: string; aberto
       )}
       <MensagemErro falha={erro} className="text-xs" />
     </span>
-  );
-}
-
-/** Bloco "No CRM": o que o organograma sugere × a conta de hoje. Mudar conta é da gestão. */
-export function PonteCrm({
-  membroId,
-  temEmail,
-  conta,
-  derivado: d,
-  difere,
-  podeMudarConta,
-  desligado,
-}: {
-  membroId: string;
-  temEmail: boolean;
-  conta: { papel: Papel; area: Area | null; cargos: readonly Cargo[]; ativo: boolean; conviteAberto: boolean } | null;
-  derivado: Derivado;
-  difere: boolean;
-  podeMudarConta: boolean;
-  desligado: { cards: number; tarefas: number } | null;
-}) {
-  const { pendente, erro, rodar } = useAcao();
-  // A conta é descrita pelos cargos efetivos (`cargosDe`): GP legado em Projetos aparece como PM, igual à tabela de usuários.
-  const descrever = (papel: Papel, area: Area | null, cargos: readonly Cargo[]) => `papel ${papel} · ${area ? `área ${ROTULO_AREA[area]}` : "sem área"}${cargos.length ? ` · ${cargos.map((c) => ROTULO_CARGO[c]).join(", ")}` : ""}`;
-  const sugestao = d.conflito ? `duas áreas (${d.conflito.map((a) => ROTULO_AREA[a]).join(" e ")}): marque a posição principal` : d.papel ? descrever(d.papel, d.area, d.cargos) : "sem posição: nada a sugerir";
-  return (
-    <section className="grid gap-2 rounded-xl border border-primary/35 bg-primary-soft/30 p-4 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="eyebrow text-primary">no crm</span>
-        <span className="flex-1" />
-        {conta ? <Chip tom="ok">conta ligada{conta.conviteAberto ? " · convite pendente" : ""}</Chip> : temEmail ? <Chip>sem conta</Chip> : <Chip>sem e-mail</Chip>}
-        {conta && !conta.ativo ? <Chip tom="perigo">conta desativada</Chip> : null}
-      </div>
-      <p>
-        O organograma sugere: <b>{sugestao}</b>
-      </p>
-      {conta ? (
-        <p className="font-mono text-xs text-fg-mute">
-          Hoje no CRM: {descrever(conta.papel, conta.area, cargosDe(conta))}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        {difere ? <Chip tom="aviso">difere do organograma</Chip> : null}
-        {difere && podeMudarConta ? (
-          <Button size="sm" disabled={pendente} onClick={() => rodar(() => aplicarNoCrmAction(membroId), "aplicar no CRM")}>
-            Aplicar o que o organograma diz
-          </Button>
-        ) : null}
-        {!conta && podeMudarConta ? (
-          // GAB-105: a conta nasce em Gestão → Usuários; com o mesmo e-mail, o cadastro liga este membro.
-          <Link href="/gestao/usuarios" className="text-xs underline">
-            {temEmail ? "Cadastrar a conta em Gestão → Usuários com este e-mail (o membro é ligado sozinho)" : "Ponha o e-mail neste membro e cadastre a conta em Gestão → Usuários com ele (sem e-mail, o cadastro cria outro membro)"}
-          </Link>
-        ) : null}
-        {difere && !podeMudarConta ? <span className="text-xs text-fg-faint">Quem é da gestão aplica na conta.</span> : null}
-        {!conta && !podeMudarConta ? <span className="text-xs text-fg-faint">A conta do CRM é cadastrada pela gestão em Gestão → Usuários, com o mesmo e-mail.</span> : null}
-      </div>
-      {desligado && conta?.ativo ? (
-        <p className="text-xs text-warn">
-          Desligado com conta ativa: responsável por {desligado.cards} card(s) e {desligado.tarefas} tarefa(s) abertas. Repasse e desative em{" "}
-          <Link href="/gestao/usuarios" className="underline">
-            Gestão → Usuários
-          </Link>
-          .
-        </p>
-      ) : null}
-      <MensagemErro falha={erro} className="text-xs" />
-    </section>
   );
 }

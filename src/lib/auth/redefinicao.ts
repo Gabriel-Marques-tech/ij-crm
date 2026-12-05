@@ -3,7 +3,7 @@
  *
  * 1. Na tela de login a pessoa informa o email → `pedirRedefinicao`. A resposta
  *    é sempre a mesma; o pedido só é gravado se o email for de um usuário ativo
- *    com senha. Nada é enviado: o pedido aparece em Gestão → Usuários.
+ *    com senha. Nada é enviado: o pedido aparece em Membros (faixa da gestão e ficha da pessoa).
  * 2. Gestor/admin clica "Gerar link de redefinição" → token aleatório, banco
  *    guarda só o sha256, vale 1 h, mostrado UMA vez. Gestor só gera para
  *    vendedor; admin gera para qualquer um (menos ele mesmo) — `podeGerarRedefinicao`.
@@ -62,7 +62,7 @@ export async function pedirRedefinicao(email: string, agora: Date = new Date()):
   });
 }
 
-/** Pedidos abertos (para o badge/lista de Gestão → Usuários). */
+/** Pedidos abertos (para a faixa de pedidos em Membros). */
 export async function listarPedidosRedefinicao() {
   return db.usuario.findMany({
     where: { redefinicaoPedidaEm: { not: null }, ativo: true },
